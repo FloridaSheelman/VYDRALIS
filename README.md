@@ -28,7 +28,7 @@ The current Worker deployment is:
 GitHub repository: `FloridaSheelman/VYDRALIS`  
 Production branch: `main`
 
-A push to `main` triggers the connected Cloudflare build/deploy workflow.
+GitHub Actions currently runs repository validation on pushes to `main`. Cloudflare deployment is managed separately; the latest deployment is not automatically confirmed by this repository check.
 
 ## Worker configuration
 

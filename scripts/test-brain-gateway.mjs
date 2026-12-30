@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import worker from "../src/index.ts";
+
+const userId = "11111111-1111-4111-8111-111111111111";
+const conversationId = "22222222-2222-4222-8222-222222222222";
+const supabaseUrl = "https://project.example.supabase.co";
+const token = "test-user-access-token";
+const originalFetch = globalThis.fetch;
+
+let mode = "owned";
+let runtimeCalls = 0;
+globalThis.fetch = async (input, init = {}) => {
+  const url = new URL(input);
+  if (url.pathname === "/auth/v1/user") {
+    assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
+    return new Response(JSON.stringify({ id: userId }), { status: 200 });
+  }
+  if (url.pathname === "/rest/v1/conversations") {
+    assert.equal(url.searchParams.get("id"), `eq.${conversationId}`);
+    assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
+    return new Response(JSON.stringify(mode === "owned" ? [{ id: conversationId }] : []), { status: 200 });
+  }
+  if (url.pathname === "/v1/generate") {
+    runtimeCalls++;
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
+    const body = JSON.parse(init.body);
+    assert.equal(body.user_id, userId);
+    assert.equal(body.conversation_id, conversationId);
+    return new Response(JSON.stringify({ output: "A real runtime response" }), { status: 200 });
+  }
+  throw new Error(`Unexpected mocked request: ${url}`);
+};
+
+try {
+  const baseEnv = { APP_NAME: "VYDRALIS", APP_ENV: "test", SUPABASE_URL: supabaseUrl, SUPABASE_ANON_KEY: "public-test-key" };
+
+  const status = await worker.fetch(new Request("https://vydralis.test/api/brain/status"), baseEnv);
+  assert.equal(status.status, 200);
+  const statusBody = await status.json();
+  assert.equal(statusBody.runtimeConfigured, false);
+  assert.equal(statusBody.responseGenerationAvailable, false);
+
+  const unauthenticated = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), baseEnv);
+  assert.equal(unauthenticated.status, 401);
+
+  const oversized = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: "x".repeat(8001), conversationId }),
+  }), baseEnv);
+  assert.equal(oversized.status, 400);
+
+  const notConfigured = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), baseEnv);
+  assert.equal(notConfigured.status, 503);
+  assert.equal(runtimeCalls, 0);
+
+  mode = "not-owned";
+  const forbiddenConversation = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), { ...baseEnv, BRAIN_RUNTIME_URL: "https://private-inference.example", BRAIN_RUNTIME_TOKEN: "private-runtime-secret" });
+  assert.equal(forbiddenConversation.status, 404);
+  assert.equal(runtimeCalls, 0);
+
+  mode = "owned";
+  const configuredEnv = { ...baseEnv, BRAIN_RUNTIME_URL: "https://private-inference.example", BRAIN_RUNTIME_TOKEN: "private-runtime-secret" };
+  const generated = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(generated.status, 200);
+  assert.deepEqual(await generated.json(), { reply: "A real runtime response" });
+  assert.equal(runtimeCalls, 1);
+
+  console.log("VYDRALIS Brain gateway tests passed.");
+} finally {
+  globalThis.fetch = originalFetch;
+}

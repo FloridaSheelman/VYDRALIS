@@ -6,11 +6,12 @@ const app = await readFile(new URL("../web/app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
 const config = await readFile(new URL("../web/config.js", import.meta.url), "utf8");
 
-const match = app.match(/window\\.escapeHtml\\s*=\\s*window\\.escapeHtml\\s*\\|\\|\\s*function\\s*\\(value\\)\\s*\\{[\\s\\S]*?\\n?\\s*\\};/);
-assert.ok(match, "Global escapeHtml helper must be defined before the app IIFE");
+const helper = app.split("\n", 1)[0];
+assert.ok(helper.startsWith("window.escapeHtml"), "Global escapeHtml helper must be the first frontend statement");
+assert.ok(helper.includes("function(value)"), "Global escapeHtml helper must be a function");
 
 const sandbox = { window: {} };
-vm.runInNewContext(match[0], sandbox);
+vm.runInNewContext(helper, sandbox);
 const escapeHtml = sandbox.window.escapeHtml;
 
 assert.equal(escapeHtml('<script>alert("x")</script>'), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');

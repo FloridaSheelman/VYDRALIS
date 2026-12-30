@@ -70,7 +70,7 @@ assert.match(workspaceI18n, /brainUnhealthy/, "Unhealthy Brain state must be loc
 assert.match(app, /status\.runtimeHealthy/, "Brain notice must distinguish configured from healthy runtime");
 assert.match(app, /preferred_language/, "Brain gateway must forward the saved user locale");
 const landingStart = app.indexOf("const dict = ");
-const landingEnd = app.indexOf(";\\n  let mode", landingStart);
+const landingEnd = app.indexOf(";\n  let mode", landingStart);
 assert.ok(landingStart >= 0 && landingEnd > landingStart, "Landing locale dictionary must be present");
 const landingDict = vm.runInNewContext("(" + app.slice(landingStart + "const dict = ".length, landingEnd) + ")");
 for (const locale of ["ru", "tg", "es", "fr"]) {

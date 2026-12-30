@@ -235,29 +235,43 @@ export default {
         return json(request, env, { error: "Could not verify Brain request quota" }, 503);
       }
 
-      // Load a small ranked set of this user's active long-term memories.
-      // The user's access token keeps Supabase RLS in force; no service key is used.
+      // Retrieve relevant memories with RLS-scoped full-text search, then fall back to importance/recency.
+      // Both paths use the user's access token; the service-role key is never used for reads.
       let memories: Array<{ key: string; category: string; content: string; importance: number }> = [];
       try {
-        const memoryUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
-        memoryUrl.searchParams.set("select", "memory_key,category,content,importance");
-        memoryUrl.searchParams.set("user_id", `eq.${user.id}`);
-        memoryUrl.searchParams.set("is_active", "eq.true");
-        memoryUrl.searchParams.set("order", "importance.desc,updated_at.desc");
-        memoryUrl.searchParams.set("limit", "10");
-        const memoryResponse = await fetch(memoryUrl, {
+        let rows: Array<{ memory_key?: unknown; category?: unknown; content?: unknown; importance?: unknown }> = [];
+        const searchResponse = await fetch(new URL("/rest/v1/rpc/search_user_memories", env.SUPABASE_URL), {
+          method: "POST",
           headers: {
             apikey: env.SUPABASE_ANON_KEY,
             authorization: `Bearer ${token}`,
-            accept: "application/json",
+            "content-type": "application/json",
           },
+          body: JSON.stringify({ search_text: message.slice(0, 1000), result_limit: 10 }),
         });
-        if (!memoryResponse.ok) {
-          return json(request, env, { error: "Could not load user memory" }, 502);
+        if (searchResponse.ok) {
+          const matches = await searchResponse.json() as typeof rows;
+          if (Array.isArray(matches)) rows = matches;
         }
-        const rows = await memoryResponse.json() as Array<{
-          memory_key?: unknown; category?: unknown; content?: unknown; importance?: unknown;
-        }>;
+        if (!searchResponse.ok || rows.length === 0) {
+          const fallbackUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
+          fallbackUrl.searchParams.set("select", "memory_key,category,content,importance");
+          fallbackUrl.searchParams.set("user_id", `eq.${user.id}`);
+          fallbackUrl.searchParams.set("is_active", "eq.true");
+          fallbackUrl.searchParams.set("order", "importance.desc,updated_at.desc");
+          fallbackUrl.searchParams.set("limit", "10");
+          const fallbackResponse = await fetch(fallbackUrl, {
+            headers: {
+              apikey: env.SUPABASE_ANON_KEY,
+              authorization: `Bearer ${token}`,
+              accept: "application/json",
+            },
+          });
+          if (!fallbackResponse.ok) {
+            return json(request, env, { error: "Could not load user memory" }, 502);
+          }
+          rows = await fallbackResponse.json() as typeof rows;
+        }
         let totalMemoryChars = 0;
         for (const row of rows) {
           if (typeof row.memory_key !== "string" || typeof row.category !== "string" ||
@@ -273,7 +287,7 @@ export default {
           });
           totalMemoryChars += content.length;
         }
-      } catch {
+      } catch {catch {
         return json(request, env, { error: "Could not load user memory" }, 502);
       }
 

@@ -31,10 +31,9 @@ This is a CPU-only starter host. The Qwen3 0.6B Q4 model is small enough to test
    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release; echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
    sudo apt-get update
    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-   sudo usermod -aG docker $USER
    ```
 
-   Log out and reconnect so the Docker group membership applies. Then clone this repository:
+   Then clone this repository:
    ```sh
    git clone https://github.com/FloridaSheelman/VYDRALIS.git
    cd VYDRALIS/runtime
@@ -52,7 +51,7 @@ This is a CPU-only starter host. The Qwen3 0.6B Q4 model is small enough to test
 8. Start the private runtime and tunnel:
 
    ```sh
-   docker compose --env-file .env -f compose.yaml --profile tunnel up -d --build
+   sudo docker compose --env-file .env -f compose.yaml --profile tunnel up -d --build
    ```
 
 9. In Cloudflare Worker secrets, set:

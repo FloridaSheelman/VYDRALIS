@@ -40,6 +40,9 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
         const refreshed=await fetch(cfg.SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:cfg.SUPABASE_ANON_KEY},body:JSON.stringify({refresh_token:stored.refresh_token})});
         if(refreshed.ok){const next=await refreshed.json();localStorage.setItem("vydralis_session",JSON.stringify(next));setUser(next);return;}
         if(refreshed.status===400||refreshed.status===401){localStorage.removeItem("vydralis_session");setUser(null);return;}
+        // A temporary refresh failure must not destroy a potentially valid saved session.
+        showToast("Session refresh is temporarily unavailable. Your saved session was kept.",true);
+        return;
       }
       if(response.status===400||response.status===401){localStorage.removeItem("vydralis_session");setUser(null);return;}
       showToast("Could not verify your session. Your saved session was kept; try again shortly.",true);

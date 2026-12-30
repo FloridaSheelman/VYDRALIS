@@ -18,6 +18,20 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Run TypeScript and application tests
+        run: npm run typecheck && npm run test:frontend && npm run test:brain && npm run test:db
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run private runtime tests
+        run: pip install -r runtime/requirements.txt pytest && python -m compileall -q runtime && python -m pytest runtime/test_main.py
+
       - name: Deploy VYDRALIS Worker
         run: npx --yes wrangler@4 deploy
         env:

@@ -6,7 +6,8 @@ A multilingual AI platform foundation, developed in stages.
 
 - `web/` — static, mobile-first frontend served by the Cloudflare Worker Assets binding.
 - `src/index.ts` — Cloudflare Worker API.
-- `supabase/schema.sql` — PostgreSQL schema and row-level security policies.
+- `supabase/schema.sql` — PostgreSQL schema, row-level security, full-text memory retrieval and per-user rate limiting.
+- `runtime/` — self-hosted llama.cpp inference adapter, Docker Compose, Cloudflare Tunnel and multilingual smoke test.
 
 ## Current foundation
 
@@ -15,9 +16,11 @@ A multilingual AI platform foundation, developed in stages.
 - Row-level security policies isolating each user's records.
 - Cloudflare Worker deployment serving the website assets and API routes.
 - `GET /health`, authenticated `GET /api/me`, `GET /api/brain/status`, and authenticated `POST /api/brain/chat` endpoints.
-- Responsive English/Russian/Tajik landing page.
+- Responsive landing page and workspace with 10 complete UI locales: English, Russian, Tajik, Spanish, French, German, Portuguese, Simplified Chinese, Turkish and Indonesian.
+- User-owned long-term memory, consent-gated suggestion review, deduplication and RLS-scoped full-text retrieval.
+- Brain gateway rate limit (20 requests/minute/user), private-runtime health verification and optional assistant-history persistence.
 
-The VYDRALIS Brain/model runtime is not connected. The product does not fabricate AI responses.
+The self-hosted runtime adapter is implemented, but no model weights or inference host are currently deployed. The product does not fabricate AI responses.
 
 ## Live deployment
 
@@ -46,4 +49,4 @@ Never commit service-role keys, database passwords, JWT secrets, or other server
 
 ## VYDRALIS Brain
 
-The private inference gateway contract, request validation, session verification, and conversation ownership checks are documented in [`docs/BRAIN_RUNTIME.md`](docs/BRAIN_RUNTIME.md). Configure `BRAIN_RUNTIME_URL` and `BRAIN_RUNTIME_TOKEN` as Cloudflare Worker settings only after a project-controlled inference runtime exists. Do not put these values in the browser or repository.
+The private inference gateway contract, request validation, session verification, and conversation ownership checks are documented in [`docs/BRAIN_RUNTIME.md`](docs/BRAIN_RUNTIME.md). The repository now includes a local llama.cpp adapter and deployment guides, but model weights and a runtime host still need to be provisioned. Configure `BRAIN_RUNTIME_URL`, `BRAIN_RUNTIME_TOKEN` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets only after the private runtime is deployed. Do not put these values in the browser or repository.

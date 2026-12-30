@@ -27,6 +27,7 @@ assert.doesNotMatch(schema, /create or replace function public\.consume_brain_re
 assert.match(schema, /brain_rate_limit_exceeded/);
 assert.match(schema, /pg_advisory_xact_lock/);
 assert.match(schema, /user_memories_search_vector_idx/);
+assert.match(schema, /user_memory_suggestions_pending_key_uidx/);
 assert.match(schema, /search_user_memories/);
 assert.match(migrationContents[5], /websearch_to_tsquery/);
 assert.ok(migrationContents.every(Boolean), "All production migrations must exist");

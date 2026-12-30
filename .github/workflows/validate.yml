@@ -41,6 +41,17 @@ jobs:
       - name: Test Brain gateway authentication and routing
         run: npm run test:brain
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test self-hosted Brain runtime
+        run: |
+          python -m pip install -r runtime/requirements.txt
+          python -m compileall -q runtime
+          pytest -q runtime/test_main.py
+
       - name: Verify required frontend files
         run: |
           test -s web/index.html

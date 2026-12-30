@@ -1,0 +1,7 @@
+name = "vydralis-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-30"
+
+[vars]
+APP_NAME = "VYDRALIS"
+APP_ENV = "production"

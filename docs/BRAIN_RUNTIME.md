@@ -85,6 +85,10 @@ Before forwarding, the Worker verifies the Supabase session and confirms that th
 
 A separate `public.user_memories` table now stores user-owned long-term memory records with row-level security. The Brain gateway now loads up to 10 active memories for the authenticated user and passes them to the runtime in a separate `memories` array. See `docs/MEMORY.md`.
 
+## Self-hosted runtime implementation
+
+The repository now contains `runtime/`, a FastAPI adapter that runs a local GGUF model through llama.cpp, validates the private bearer token, forwards conversation and memory context, and returns the documented `{ output, memory_suggestions }` contract. It includes Docker Compose, an optional Cloudflare Tunnel sidecar, and Python tests. See `runtime/README.md` for setup. The starter model is an open-weight Qwen3 0.6B GGUF download; it is not a VYDRALIS-trained proprietary model.
+
 ## Important current limitations
 
 - Memory suggestion generation is consent-gated and implemented in the gateway, but it only runs when the private runtime is connected and returns the documented structured `memory_suggestions` array. The user must approve each suggestion before it becomes a saved memory.

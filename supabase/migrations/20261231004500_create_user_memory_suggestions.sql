@@ -26,5 +26,7 @@ create policy user_memory_suggestions_update_own on public.user_memory_suggestio
   for update to authenticated using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
-grant select, update on public.user_memory_suggestions to authenticated;
+grant select on public.user_memory_suggestions to authenticated;
+revoke update on public.user_memory_suggestions from authenticated;
+grant update (status, reviewed_at) on public.user_memory_suggestions to authenticated;
 revoke all on public.user_memory_suggestions from anon;

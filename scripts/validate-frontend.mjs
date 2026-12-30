@@ -102,6 +102,9 @@ const localeSandbox = {
 vm.runInNewContext(languageRuntime, localeSandbox);
 const localeApi = localeSandbox.window.VYDRALIS_LANGUAGE;
 assert.equal(localeApi.normalize("tg-TJ"), "tg");
+assert.equal(localeApi.normalize("es-MX"), "es");
+assert.equal(localeApi.normalize("fr-CA"), "fr");
+assert.ok(localeApi.supported.includes("es") && localeApi.supported.includes("fr"));
 assert.equal(localeApi.localeTag("ru"), "ru-RU");
 assert.ok(localeApi.formatDate("2026-12-31", {}, "ru").length > 0);
 assert.ok(localeApi.formatNumber(12345.6, {}, "ru").length > 0);
@@ -109,7 +112,6 @@ assert.ok(localeApi.formatCurrency(12.5, "USD", "en").includes("$"));
 assert.ok(localeApi.formatRelativeTime(-1, "day", "en").length > 0);
 assert.equal(localeApi.localeTag("es-ES"), "es-ES");
 assert.equal(localeApi.localeTag("ar-EG"), "ar-EG");
-assert.equal(localeApi.localeTag("es-ES"), "es-ES");
 assert.equal(localeApi.localeTag("fr-FR"), "fr-FR");
 assert.ok(localeApi.formatDate("2026-12-31", {}, "zh-CN").length > 0);
 assert.ok(localeApi.formatNumber(12345.6, {}, "hi-IN").length > 0);

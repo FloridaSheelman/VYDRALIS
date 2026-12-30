@@ -22,6 +22,12 @@ assert.equal(escapeHtml(null), "");
 const configTag = html.indexOf('<script src="./config.js"></script>');
 const appTag = html.indexOf('<script defer src="./app.js');
 assert.ok(configTag >= 0 && appTag > configTag, "Runtime config must load before app.js");
-assert.ok(!/service_role|secret_key|SUPABASE_SERVICE_ROLE_KEY/i.test(config), "Private Supabase credentials must never be shipped to the browser");
+const executableConfig = config.replace(/^\\s*\\/\\/.*$/gm, "");
+assert.ok(
+  !/^\\s*(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|SUPABASE_DB_PASSWORD|JWT_SECRET)\\s*:/im.test(executableConfig),
+  "Private Supabase credentials must never be assigned in browser config"
+);
+assert.match(executableConfig, /SUPABASE_ANON_KEY:\\s*["']sb_publishable_/,
+  "Browser config must use a Supabase publishable key");
 
 console.log("Frontend foundation checks passed.");

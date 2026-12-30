@@ -20,6 +20,8 @@ The first implementation establishes a deterministic locale runtime for the web 
 - Hindi (`hi`)
 - Italian (`it`)
 - Dutch (`nl`)
+- Arabic (`ar`, right-to-left)
+- Hebrew (`he`, right-to-left)
 
 These are the only locales currently backed by complete landing-page and workspace dictionaries. The runtime does not label an untranslated locale as supported.
 

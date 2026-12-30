@@ -13,11 +13,19 @@ let persistedMessages = 0;
 let runtimeHealthStatus = 200;
 let memoryConsent = false;
 let savedSuggestions = 0;
+let rateLimitAllowed = true;
+let rateLimitCalls = 0;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
   if (url.pathname === "/auth/v1/user") {
     assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
     return new Response(JSON.stringify({ id: userId }), { status: 200 });
+  }
+  if (url.pathname === "/rest/v1/rpc/consume_brain_request") {
+    assert.equal(init.method, "POST");
+    assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
+    rateLimitCalls++;
+    return new Response(JSON.stringify(rateLimitAllowed), { status: 200 });
   }
   if (url.pathname === "/rest/v1/conversations") {
     assert.equal(url.searchParams.get("id"), `eq.${conversationId}`);
@@ -178,6 +186,15 @@ try {
   assert.equal(runtimeCalls, 2);
   assert.equal(persistedMessages, 2);
   assert.equal(savedSuggestions, 1);
+
+  rateLimitAllowed = false;
+  const limited = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(limited.status, 429);
+  assert.equal(runtimeCalls, 2);
+  assert.equal(rateLimitCalls, 3);
 
   console.log("VYDRALIS Brain gateway tests passed.");
 } finally {

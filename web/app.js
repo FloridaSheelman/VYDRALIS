@@ -44,7 +44,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
         response=await fetch(userUrl,{headers:userHeaders,cache:"no-store"});
       }
       if(response.ok){const user=await response.json();setUser({...stored,user});return;}
-      if((response.status===401||response.status===400||response.status>=500||response.status===429)&&stored.refresh_token){
+      if(stored.refresh_token){
         const refreshed=await fetch(cfg.SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:cfg.SUPABASE_ANON_KEY},body:JSON.stringify({refresh_token:stored.refresh_token}),cache:"no-store"});
         if(refreshed.ok){
           const next=await refreshed.json();

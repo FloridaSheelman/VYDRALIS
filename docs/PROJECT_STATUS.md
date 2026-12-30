@@ -43,11 +43,11 @@ Not complete:
 ## Stage 4 — LANGUAGE — 🟡 Incomplete
 
 Implemented:
-- 17 complete landing-page and workspace UI dictionaries: English, Russian, Tajik, Spanish, French, German, Brazilian Portuguese, Simplified Chinese, Turkish, Indonesian, Japanese, Korean, Hindi, Italian and Dutch.
+- 17 complete landing-page and workspace UI dictionaries: English, Russian, Tajik, Spanish, French, German, Brazilian Portuguese, Simplified Chinese, Turkish, Indonesian, Japanese, Korean, Hindi, Italian, Dutch, Arabic and Hebrew.
 - Browser detection, saved profile preference and region-aware locale formatting.
 - Date, number, currency and relative-time formatting.
 - Brain response-language hint.
-- Local runtime smoke tests for the same 15 languages.
+- Local runtime smoke tests for the same 17 languages.
 - CJK memory-search substring fallback.
 
 Not complete:

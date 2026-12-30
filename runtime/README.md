@@ -20,7 +20,7 @@ This is a self-hostable inference adapter. It runs a local GGUF model through th
 - `PRIVATE_MODEL_HOSTS` is an explicit hostname allowlist. The router rejects HTTPS/public hosts and does not fall back to hosted providers.
 - Model display identifiers can be set with `LLAMA_MODEL_NAME_CHAT`, `LLAMA_MODEL_NAME_CODE` and `LLAMA_MODEL_NAME_TRANSLATE`.
 
-Only the chat model is included in the starter Compose stack. Code, translation and planning routes return HTTP 503 until their private local model services are provisioned.
+Only the chat model is included in the starter Compose stack. Code, translation and planning tasks fall back to that same private chat model until dedicated local model services are provisioned; they never fall back to a hosted provider.
 
 ## Deployment options
 

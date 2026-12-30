@@ -31,6 +31,7 @@ assert.match(schema, /pg_advisory_xact_lock/);
 assert.match(schema, /prune_brain_request_events/);
 assert.match(migrationContents[6], /prune_brain_request_events/);
 assert.match(migrationContents[7], /user_memories_user_memory_key_ci_uidx/);
+assert.match(migrationContents[7], /user_memory_suggestions_pending_key_uidx/);
 assert.match(migrationContents[7], /user_memory_suggestions_pending_key_ci_uidx/);
 assert.match(schema, /user_memories_search_vector_idx/);
 assert.match(schema, /user_memory_suggestions_pending_key_uidx/);

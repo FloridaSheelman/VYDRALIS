@@ -4,6 +4,7 @@ interface Env {
   PUBLIC_SITE_URL?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
   BRAIN_RUNTIME_URL?: string;
   BRAIN_RUNTIME_TOKEN?: string;
 }
@@ -67,6 +68,7 @@ export default {
         status: configured ? "runtime_configured" : "runtime_not_configured",
         runtimeConfigured: configured,
         responseGenerationAvailable: false,
+        historyPersistenceConfigured: Boolean(env.SUPABASE_SERVICE_ROLE_KEY),
         note: configured
           ? "Private inference runtime is configured; end-to-end verification is still required."
           : "No private inference runtime is connected. VYDRALIS will not fabricate AI responses.",
@@ -253,7 +255,21 @@ export default {
         if (typeof result.output !== "string" || !result.output.trim()) {
           return json(request, env, { error: "Brain runtime returned an invalid response" }, 502);
         }
-        return json(request, env, { reply: result.output.slice(0, 24000) });
+        const reply = result.output.slice(0, 24000);
+        let historySaved = false;
+        if (env.SUPABASE_SERVICE_ROLE_KEY) {
+          try {
+            const persistResponse = await fetch(new URL("/rest/v1/messages", env.SUPABASE_URL), {
+              method: "POST",
+              headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: "Bearer " + env.SUPABASE_SERVICE_ROLE_KEY, "content-type": "application/json", prefer: "return=minimal" },
+              body: JSON.stringify({ conversation_id: conversationId, user_id: user.id, role: "assistant", content: reply }),
+            });
+            historySaved = persistResponse.ok;
+          } catch {
+            // Keep the generated answer if history persistence is temporarily unavailable.
+          }
+        }
+        return json(request, env, { reply, historySaved });
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
           return json(request, env, { error: "Brain runtime timed out" }, 504);

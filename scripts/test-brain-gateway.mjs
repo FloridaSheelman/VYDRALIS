@@ -24,10 +24,11 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(url.searchParams.get("conversation_id"), `eq.${conversationId}`);
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     assert.equal(url.searchParams.get("limit"), "12");
+    // The endpoint orders newest-first; the gateway reverses it before inference.
     return new Response(JSON.stringify([
-      { role: "user", content: "Earlier question" },
-      { role: "assistant", content: "Earlier answer" },
       { role: "user", content: "hello" },
+      { role: "assistant", content: "Earlier answer" },
+      { role: "user", content: "Earlier question" },
     ]), { status: 200 });
   }
   if (url.pathname === "/v1/generate") {

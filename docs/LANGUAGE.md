@@ -21,7 +21,7 @@ These are the only locales currently backed by complete landing-page dictionarie
 - Emits `vydralis:language-change` with the resolved locale and direction.
 
 ### Current limits
-- The landing page, authentication modal, workspace navigation, module descriptions, memory form, profile form and core memory states now have English, Russian and Tajik UI strings. A small number of detailed error messages and generated conversation labels remain English.
+- The landing page, authentication modal, workspace navigation, module descriptions, memory form and archive actions, profile form, memory states and Brain availability notices now have English, Russian and Tajik UI strings. Some detailed API errors and generated conversation labels remain English.
 - Arabic and other right-to-left locales are not enabled until their dictionaries and layout checks exist.
 - No automatic machine translation is used; this avoids silently displaying unreliable translations.
 - The 100+ language target is a roadmap goal, not a current capability.

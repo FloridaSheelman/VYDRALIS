@@ -34,18 +34,30 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     try{stored=JSON.parse(saved);}catch{localStorage.removeItem("vydralis_session");return;}
     if(!stored?.access_token){localStorage.removeItem("vydralis_session");return;}
     try{
-      let response=await fetch(cfg.SUPABASE_URL+"/auth/v1/user",{headers:{apikey:cfg.SUPABASE_ANON_KEY,authorization:"Bearer "+stored.access_token}});
+      const userUrl=cfg.SUPABASE_URL+"/auth/v1/user";
+      const userHeaders={apikey:cfg.SUPABASE_ANON_KEY,authorization:"Bearer "+stored.access_token};
+      let response=await fetch(userUrl,{headers:userHeaders,cache:"no-store"});
+      // Supabase can briefly return 429/5xx during startup or regional incidents.
+      // Retry once before attempting token refresh or showing a warning.
+      if(response.status===429||response.status>=500){
+        await new Promise(resolve=>setTimeout(resolve,800));
+        response=await fetch(userUrl,{headers:userHeaders,cache:"no-store"});
+      }
       if(response.ok){const user=await response.json();setUser({...stored,user});return;}
-      if(response.status===401&&stored.refresh_token){
-        const refreshed=await fetch(cfg.SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:cfg.SUPABASE_ANON_KEY},body:JSON.stringify({refresh_token:stored.refresh_token})});
-        if(refreshed.ok){const next=await refreshed.json();localStorage.setItem("vydralis_session",JSON.stringify(next));setUser(next);return;}
-        if(refreshed.status===400||refreshed.status===401){localStorage.removeItem("vydralis_session");setUser(null);return;}
-        // A temporary refresh failure must not destroy a potentially valid saved session.
-        showToast("Session refresh is temporarily unavailable. Your saved session was kept.",true);
+      if((response.status===401||response.status===400||response.status>=500||response.status===429)&&stored.refresh_token){
+        const refreshed=await fetch(cfg.SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:cfg.SUPABASE_ANON_KEY},body:JSON.stringify({refresh_token:stored.refresh_token}),cache:"no-store"});
+        if(refreshed.ok){
+          const next=await refreshed.json();
+          if(next.access_token){localStorage.setItem("vydralis_session",JSON.stringify(next));setUser(next);return;}
+        }
+        if((response.status===400||response.status===401)&&(refreshed.status===400||refreshed.status===401)){
+          localStorage.removeItem("vydralis_session");setUser(null);return;
+        }
+        showToast("Supabase session service is temporarily unavailable (HTTP "+response.status+"). Your saved session was kept.",true);
         return;
       }
       if(response.status===400||response.status===401){localStorage.removeItem("vydralis_session");setUser(null);return;}
-      showToast("Could not verify your session. Your saved session was kept; try again shortly.",true);
+      showToast("Supabase could not verify the saved session (HTTP "+response.status+"). The session was kept; retry shortly.",true);
     }catch{
       showToast("Network unavailable. Your saved session was kept.",true);
     }

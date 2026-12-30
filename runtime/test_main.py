@@ -162,3 +162,57 @@ def test_model_router_fails_closed_for_unconfigured_plan_route(monkeypatch):
 def test_model_router_accepts_private_plan_service(monkeypatch):
     monkeypatch.setenv("LLAMA_PLAN_URL", "http://llama-plan:8080")
     assert model_endpoint("plan") == "http://llama-plan:8080"
+
+
+def test_generate_uses_qwen_reasoning_settings_and_returns_only_final_content(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "choices": [{
+                    "message": {
+                        "content": '{"output":"Hello from the private model.","memory_suggestions":[]}',
+                        "reasoning_content": "private reasoning must not be exposed",
+                    }
+                }]
+            }
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def post(self, url, json):
+            captured["url"] = url
+            captured["body"] = json
+            return FakeResponse()
+
+    monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", "c" * 64)
+    monkeypatch.setenv("LLAMA_CPP_URL", "http://llama:8080")
+    monkeypatch.setattr(brain_runtime.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(brain_runtime, "generation_verified", False)
+    client = TestClient(app)
+    response = client.post(
+        "/v1/generate",
+        headers={"Authorization": "Bearer " + "c" * 64},
+        json=payload().model_dump(),
+    )
+    assert response.status_code == 200
+    assert response.json() == {"output": "Hello from the private model.", "memory_suggestions": []}
+    assert captured["url"] == "http://llama:8080/v1/chat/completions"
+    assert captured["body"]["temperature"] == 0.6
+    assert captured["body"]["top_p"] == 0.95
+    assert captured["body"]["top_k"] == 20
+    assert captured["body"]["min_p"] == 0.0
+    assert captured["body"]["reasoning_format"] == "deepseek"
+    assert "reasoning_content" not in response.json()
+    assert brain_runtime.generation_verified is True

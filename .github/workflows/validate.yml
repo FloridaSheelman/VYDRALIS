@@ -32,6 +32,9 @@ jobs:
       - name: Check frontend JavaScript syntax
         run: node --check web/app.js
 
+      - name: Run frontend security and escaping tests
+        run: npm run test:frontend
+
       - name: Verify required frontend files
         run: |
           test -s web/index.html

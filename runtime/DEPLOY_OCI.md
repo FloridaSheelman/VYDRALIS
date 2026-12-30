@@ -10,11 +10,36 @@ This is a CPU-only starter host. The Qwen3 0.6B Q4 model is small enough to test
 
 ## Provision safely
 
-1. Create or sign in to an Oracle Cloud account and select the account's home region.
-2. Create a VM using an **Always Free Eligible** Ampere A1 shape. Keep the total allocation within 2 OCPUs and 12 GB RAM. Use an Ubuntu ARM64 image.
+1. Create or sign in to an Oracle Cloud account and select the account's home region. From an Android phone, open Oracle Cloud Shell in the browser (use desktop-site mode if the console layout requires it). You can create an SSH key inside Cloud Shell and use that public key when creating the VM:
+   ```sh
+   ssh-keygen -t ed25519 -f ~/.ssh/vydralis_oci -N ""
+   cat ~/.ssh/vydralis_oci.pub
+   ```
+
+2. Create a VM using an **Always Free Eligible** Ampere A1 shape. Keep the total allocation within 2 OCPUs and 12 GB RAM. Use an Ubuntu ARM64 image and paste the public key printed above into the SSH key field.
 3. Create a budget alert and confirm the resource is marked **Always Free Eligible** before provisioning. Do not select paid shapes or paid storage.
 4. Allow SSH only in the network security rules. Do not open ports 8000 or 8080 to the public internet.
-5. Connect over SSH, install Docker Engine and the Docker Compose plugin using the official Docker instructions, then clone this repository.
+5. Connect from Cloud Shell over SSH and install Docker Engine plus the Compose plugin on Ubuntu ARM64:
+
+   ```sh
+   ssh -i ~/.ssh/vydralis_oci ubuntu@<VM_PUBLIC_IP>
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl
+   sudo install -m 0755 -d /etc/apt/keyrings
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   echo \\\"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo \\\"$VERSION_CODENAME\\\") stable\\\" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   sudo apt-get update
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   sudo usermod -aG docker $USER
+   ```
+
+   Log out and reconnect so the Docker group membership applies. Then clone this repository:
+   ```sh
+   git clone https://github.com/FloridaSheelman/VYDRALIS.git
+   cd VYDRALIS/runtime
+   ```
+
 6. In the repository's `runtime` directory, run:
 
    ```sh
@@ -23,12 +48,11 @@ This is a CPU-only starter host. The Qwen3 0.6B Q4 model is small enough to test
    cp .env.example .env
    ```
 
-7. Generate a strong runtime token with `openssl rand -hex 32` and replace the placeholder in `.env`. Create a Cloudflare Tunnel in the Cloudflare dashboard, route a dedicated hostname to `http://runtime:8000`, and copy its token into `CLOUDFLARE_TUNNEL_TOKEN`.
+7. Generate a strong runtime token with `openssl rand -hex 32` and replace the placeholder in `.env` using `nano .env`. Create a Cloudflare Tunnel in the Cloudflare dashboard, route a dedicated hostname to `http://runtime:8000`, and copy its token into `CLOUDFLARE_TUNNEL_TOKEN`. Keep the tunnel token and runtime token private.
 8. Start the private runtime and tunnel:
 
    ```sh
-   docker compose --env-file .env -f compose.yaml up -d --build
-   docker compose --env-file .env -f compose.yaml --profile tunnel up -d
+   docker compose --env-file .env -f compose.yaml --profile tunnel up -d --build
    ```
 
 9. In Cloudflare Worker secrets, set:

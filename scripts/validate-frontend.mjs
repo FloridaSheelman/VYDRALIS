@@ -68,6 +68,11 @@ assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain re
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "zh"), /请求次数已达上限/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "tr"), /istek sınırına/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "id"), /Batas permintaan/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ja"), /Brainのリクエスト上限/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ko"), /Brain 요청 한도/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "hi"), /Brain अनुरोध सीमा/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "it"), /limite di richieste Brain/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "nl"), /aanvraaglimiet van Brain/);
 for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl"]) {
   const missingKeys = Object.keys(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages.en)
     .filter(key => typeof i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key] !== "string"

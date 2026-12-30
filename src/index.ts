@@ -380,30 +380,63 @@ export default {
         let memorySuggestionsPending = 0;
         if (memorySuggestionsEnabled && env.SUPABASE_SERVICE_ROLE_KEY && Array.isArray(result.memory_suggestions)) {
           const allowedCategories = new Set(["profile", "preference", "goal", "project", "fact", "instruction"]);
+          const activeMemoryKeys = new Set(memories.map(item => item.key.toLowerCase()));
+          const pendingMemoryKeys = new Set<string>();
           const proposals: Array<Record<string, unknown>> = [];
-          for (const candidate of result.memory_suggestions.slice(0, 3)) {
-            if (!candidate || typeof candidate !== "object") continue;
-            const item = candidate as { memory_key?: unknown; content?: unknown; category?: unknown; importance?: unknown };
-            if (typeof item.memory_key !== "string" || typeof item.content !== "string") continue;
-            const key = item.memory_key.trim();
-            const content = item.content.trim();
-            const category = typeof item.category === "string" ? item.category : "fact";
-            const importance = typeof item.importance === "number" ? Math.trunc(item.importance) : 3;
-            if (!key || key.length > 120 || !content || content.length > 4000 ||
-                !allowedCategories.has(category) || importance < 1 || importance > 5) continue;
-            proposals.push({
-              user_id: user.id,
-              conversation_id: conversationId,
-              source_message_id: sourceMessageId,
-              memory_key: key,
-              content,
-              category,
-              importance,
-              status: "pending",
-            });
-          }
-          if (proposals.length) {
+          try {
+            const pendingUrl = new URL("/rest/v1/user_memory_suggestions", env.SUPABASE_URL);
+            pendingUrl.searchParams.set("select", "memory_key");
+            pendingUrl.searchParams.set("user_id", `eq.${user.id}`);
+            pendingUrl.searchParams.set("status", "eq.pending");
+            pendingUrl.searchParams.set("limit", "100");
+            const pendingController = new AbortController();
+            const pendingTimeout = setTimeout(() => pendingController.abort(), 2000);
+            let pendingResponse: Response;
             try {
+              pendingResponse = await fetch(pendingUrl, {
+                headers: {
+                  apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+                  authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+                  accept: "application/json",
+                },
+                signal: pendingController.signal,
+              });
+            } finally {
+              clearTimeout(pendingTimeout);
+            }
+            if (!pendingResponse.ok) throw new Error("Could not load pending memory suggestions");
+            const pendingRows = await pendingResponse.json() as Array<{ memory_key?: unknown }>;
+            for (const row of pendingRows) {
+              if (typeof row.memory_key === "string") pendingMemoryKeys.add(row.memory_key.toLowerCase());
+            }
+
+            const seenKeys = new Set<string>();
+            for (const candidate of result.memory_suggestions.slice(0, 3)) {
+              if (!candidate || typeof candidate !== "object") continue;
+              const item = candidate as { memory_key?: unknown; content?: unknown; category?: unknown; importance?: unknown };
+              if (typeof item.memory_key !== "string" || typeof item.content !== "string") continue;
+              const key = item.memory_key.trim();
+              const normalizedKey = key.toLowerCase();
+              const content = item.content.trim();
+              const category = typeof item.category === "string" ? item.category : "fact";
+              const importance = typeof item.importance === "number" ? Math.trunc(item.importance) : 3;
+              if (!key || key.length > 120 || !content || content.length > 4000 ||
+                  !allowedCategories.has(category) || importance < 1 || importance > 5 ||
+                  activeMemoryKeys.has(normalizedKey) || pendingMemoryKeys.has(normalizedKey) ||
+                  seenKeys.has(normalizedKey)) continue;
+              seenKeys.add(normalizedKey);
+              proposals.push({
+                user_id: user.id,
+                conversation_id: conversationId,
+                source_message_id: sourceMessageId,
+                memory_key: key,
+                content,
+                category,
+                importance,
+                status: "pending",
+              });
+            }
+            if (proposals.length) {
               const suggestionController = new AbortController();
               const suggestionTimeout = setTimeout(() => suggestionController.abort(), 2500);
               let suggestionResponse: Response;
@@ -426,9 +459,9 @@ export default {
                 const saved = await suggestionResponse.json() as unknown[];
                 memorySuggestionsPending = Array.isArray(saved) ? saved.length : proposals.length;
               }
-            } catch {
-              // Never block a valid assistant response on optional memory suggestion persistence.
             }
+          } catch {
+            // Memory suggestions are optional and never block a valid assistant response.
           }
         }
         let historySaved = false;

@@ -292,6 +292,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     finally{$("wsMemorySave").disabled=false;}
   });
   $("wsMemoryRefresh").addEventListener("click",loadWsMemories);
+  window.addEventListener("vydralis:language-change",()=>{if(session&&!$("wsMemoryPane").classList.contains("hidden"))loadWsMemories();});
   $("wsMemoryShowInactive").addEventListener("change",loadWsMemories);
   async function refreshBrainNotice(){
     const notice=$("wsBrainNotice");

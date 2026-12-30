@@ -16,6 +16,11 @@ create table if not exists public.user_memory_suggestions (
 
 create index if not exists user_memory_suggestions_owner_status_idx
   on public.user_memory_suggestions(user_id, status, created_at desc);
+create index if not exists user_memory_suggestions_conversation_id_idx
+  on public.user_memory_suggestions(conversation_id);
+create index if not exists user_memory_suggestions_source_message_id_idx
+  on public.user_memory_suggestions(source_message_id)
+  where source_message_id is not null;
 
 alter table public.user_memory_suggestions enable row level security;
 drop policy if exists user_memory_suggestions_select_own on public.user_memory_suggestions;

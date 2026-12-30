@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, ConfigDict
 
 app = FastAPI(title="VYDRALIS Private Brain Runtime", version="0.1.0")
 ALLOWED_CATEGORIES = {"profile", "preference", "goal", "project", "fact", "instruction"}
+generation_verified = False
 
 
 class ChatMessage(BaseModel):
@@ -135,7 +136,9 @@ async def health(authorization: str | None = Header(default=None)) -> dict:
             response.raise_for_status()
     except (httpx.HTTPError, httpx.TimeoutException):
         raise HTTPException(status_code=503, detail="Local model server is not healthy")
-    return {"status": "ok", "runtime": "private", "modelServer": "healthy"}
+    if not generation_verified:
+        raise HTTPException(status_code=503, detail="Model generation has not been verified yet")
+    return {"status": "ok", "runtime": "private", "modelServer": "healthy", "generationVerified": True}
 
 
 @app.post("/v1/generate")
@@ -169,4 +172,7 @@ async def generate(
         raise HTTPException(status_code=502, detail="Local model returned an invalid payload")
     if not isinstance(raw, str) or not raw.strip():
         raise HTTPException(status_code=502, detail="Local model returned an empty payload")
-    return parse_generation(raw, payload.memory_suggestions_enabled)
+    result = parse_generation(raw, payload.memory_suggestions_enabled)
+    global generation_verified
+    generation_verified = True
+    return result

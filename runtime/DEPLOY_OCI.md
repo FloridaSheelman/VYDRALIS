@@ -59,7 +59,13 @@ This is a CPU-only starter host. The Qwen3 0.6B Q4 model is small enough to test
    - `BRAIN_RUNTIME_TOKEN` to the same strong runtime token.
    - `SUPABASE_SERVICE_ROLE_KEY` to the existing server-only Supabase service role secret.
 
-10. Send a real authenticated chat request. The runtime health endpoint intentionally stays unavailable until one model generation succeeds. Then check `/api/brain/status`.
+10. Run the multilingual smoke test inside the private runtime container:
+
+   ```sh
+   sudo docker compose --env-file .env -f compose.yaml exec runtime python verify_runtime.py
+   ```
+
+   It checks real generation in fifteen languages and confirms the runtime health response. Then send an authenticated chat request through the Worker and check `/api/brain/status`.
 
 ## Cost and reliability warnings
 

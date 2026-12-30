@@ -380,11 +380,10 @@ export default {
         let memorySuggestionsPending = 0;
         if (memorySuggestionsEnabled && env.SUPABASE_SERVICE_ROLE_KEY && Array.isArray(result.memory_suggestions)) {
           const allowedCategories = new Set(["profile", "preference", "goal", "project", "fact", "instruction"]);
-          const activeMemoryKeys = new Set(memories.map(item => item.key.toLowerCase()));
+          const existingMemoryKeys = new Set(memories.map(item => item.key.toLowerCase()));
           const activeKeysUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
           activeKeysUrl.searchParams.set("select", "memory_key");
           activeKeysUrl.searchParams.set("user_id", `eq.${user.id}`);
-          activeKeysUrl.searchParams.set("is_active", "eq.true");
           activeKeysUrl.searchParams.set("limit", "1000");
           const activeKeysResponse = await fetch(activeKeysUrl, {
             headers: {
@@ -396,7 +395,7 @@ export default {
           if (!activeKeysResponse.ok) throw new Error("Could not load active memory keys");
           const activeKeyRows = await activeKeysResponse.json() as Array<{ memory_key?: unknown }>;
           for (const row of activeKeyRows) {
-            if (typeof row.memory_key === "string") activeMemoryKeys.add(row.memory_key.toLowerCase());
+            if (typeof row.memory_key === "string") existingMemoryKeys.add(row.memory_key.toLowerCase());
           }
           const pendingMemoryKeys = new Set<string>();
           const proposals: Array<Record<string, unknown>> = [];
@@ -439,7 +438,7 @@ export default {
               const importance = typeof item.importance === "number" ? Math.trunc(item.importance) : 3;
               if (!key || key.length > 120 || !content || content.length > 4000 ||
                   !allowedCategories.has(category) || importance < 1 || importance > 5 ||
-                  activeMemoryKeys.has(normalizedKey) || pendingMemoryKeys.has(normalizedKey) ||
+                  existingMemoryKeys.has(normalizedKey) || pendingMemoryKeys.has(normalizedKey) ||
                   seenKeys.has(normalizedKey)) continue;
               seenKeys.add(normalizedKey);
               proposals.push({

@@ -40,6 +40,9 @@ assert.match(app, /VYDRALIS_WORKSPACE_I18N/, "App must call the workspace locali
 for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);
 assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be localized");
 assert.match(workspaceI18n, /composerPlaceholder/, "Workspace composer must be localized");
+assert.match(workspaceI18n, /authSignupTitle/, "Authentication modal titles must be localized");
+assert.match(workspaceI18n, /memoryArchived/, "Memory state messages must be localized");
+assert.match(workspaceI18n, /restore:/, "Memory archive actions must be localized");
 
 const languageRuntime = await readFile(new URL("../web/language-runtime.js", import.meta.url), "utf8");
 assert.ok(html.includes("./language-runtime.js"), "Language runtime must load before the app");

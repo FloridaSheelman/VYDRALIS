@@ -25,6 +25,13 @@ services:
     environment:
       BRAIN_RUNTIME_TOKEN: ${BRAIN_RUNTIME_TOKEN:?Set a 32+ character secret}
       LLAMA_CPP_URL: http://llama:8080
+      LLAMA_CHAT_URL: ${LLAMA_CHAT_URL:-}
+      LLAMA_CODE_URL: ${LLAMA_CODE_URL:-}
+      LLAMA_TRANSLATE_URL: ${LLAMA_TRANSLATE_URL:-}
+      PRIVATE_MODEL_HOSTS: ${PRIVATE_MODEL_HOSTS:-llama,llama-chat,llama-code,llama-translate,localhost,127.0.0.1}
+      LLAMA_MODEL_NAME_CHAT: ${LLAMA_MODEL_NAME_CHAT:-vydralis-chat-local}
+      LLAMA_MODEL_NAME_CODE: ${LLAMA_MODEL_NAME_CODE:-vydralis-code-local}
+      LLAMA_MODEL_NAME_TRANSLATE: ${LLAMA_MODEL_NAME_TRANSLATE:-vydralis-translate-local}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

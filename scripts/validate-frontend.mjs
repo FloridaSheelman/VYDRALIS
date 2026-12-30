@@ -61,6 +61,13 @@ const i18nSandbox = { window: {} };
 vm.runInNewContext(workspaceI18n, i18nSandbox);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ru"), /Лимит запросов к Brain/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Could not verify memory suggestion consent", "tg"), /Розигӣ барои хотира/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "es"), /Se alcanzó el límite/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "fr"), /limite de requêtes/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "de"), /Anfrage-Limit/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "pt"), /limite de solicitações/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "zh"), /请求次数已达上限/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "tr"), /istek sınırına/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "id"), /Batas permintaan/);
 for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id"]) {
   const missingKeys = Object.keys(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages.en)
     .filter(key => typeof i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key] !== "string"

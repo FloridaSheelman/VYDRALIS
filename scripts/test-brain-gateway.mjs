@@ -51,6 +51,10 @@ globalThis.fetch = async (input, init = {}) => {
     persistedMessages++;
     return new Response(null, { status: 201 });
   }
+  if (url.pathname === "/health") {
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
+    return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
+  }
   if (url.pathname === "/v1/generate") {
     runtimeCalls++;
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
@@ -122,6 +126,14 @@ try {
     BRAIN_RUNTIME_TOKEN: "private-runtime-secret",
     SUPABASE_SERVICE_ROLE_KEY: "server-side-service-role-secret",
   };
+  const healthyStatus = await worker.fetch(new Request("https://vydralis.test/api/brain/status"), configuredEnv);
+  assert.equal(healthyStatus.status, 200);
+  const healthyBody = await healthyStatus.json();
+  assert.equal(healthyBody.runtimeConfigured, true);
+  assert.equal(healthyBody.runtimeHealthy, true);
+  assert.equal(healthyBody.runtimeState, "healthy");
+  assert.equal(healthyBody.responseGenerationAvailable, true);
+
   const generated = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
     method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({ message: "hello", conversationId }),

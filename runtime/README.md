@@ -26,7 +26,15 @@ This is a self-hostable inference adapter. It runs a local GGUF model through **
    openssl rand -hex 32
    ```
 
-2. Put your GGUF model at `models/model.gguf`. Model weights are deliberately not committed to Git.
+2. Download a small starter model file. The recommended initial test is `ggml-org/Qwen3-0.6B-GGUF` (Apache-2.0, Q4_0 quantization, about 429 MB):
+
+   ```sh
+   python -m pip install -U huggingface_hub
+   hf download ggml-org/Qwen3-0.6B-GGUF Qwen3-0.6B-Q4_0.gguf --local-dir ./models
+   mv ./models/Qwen3-0.6B-Q4_0.gguf ./models/model.gguf
+   ```
+
+   This is an open-weight starter model, not a proprietary VYDRALIS-trained model. Inference runs locally in your runtime container; the model host is used only to download the weights. Model weights are deliberately not committed to Git.
 3. Start the stack:
 
    ```sh
@@ -39,12 +47,20 @@ This is a self-hostable inference adapter. It runs a local GGUF model through **
    curl -H "Authorization: Bearer $BRAIN_RUNTIME_TOKEN" http://127.0.0.1:8000/health
    ```
 
-5. Configure Cloudflare Worker secrets:
+5. To expose the private runtime to the Cloudflare Worker, create a Cloudflare Tunnel and route a hostname to `http://runtime:8000` in the tunnel's private Docker network. Put its token in `.env` as `CLOUDFLARE_TUNNEL_TOKEN`, then start the optional tunnel service:
+
+   ```sh
+   docker compose --env-file .env -f compose.yaml --profile tunnel up -d
+   ```
+
+   Keep the llama.cpp service private; expose only the authenticated runtime API through the tunnel.
+
+6. Configure Cloudflare Worker secrets:
    - `BRAIN_RUNTIME_URL`: the HTTPS origin exposed by your authenticated tunnel.
    - `BRAIN_RUNTIME_TOKEN`: the same random token from `.env`.
    - `SUPABASE_SERVICE_ROLE_KEY`: required if the Worker should persist assistant replies and pending memory suggestions.
 
-6. Verify `GET /api/brain/status`, then send an authenticated chat request and confirm a real model response. A health check alone does not mark generation as verified.
+7. Verify `GET /api/brain/status`, then send an authenticated chat request and confirm a real model response. A health check alone does not mark generation as verified.
 
 ## Tests
 

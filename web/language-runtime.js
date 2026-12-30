@@ -23,6 +23,8 @@
   };
   const initial = () => normalize(localStorage.getItem("vydralis_lang")) || detect();
   const localeTag = (value) => {
+    const supportedLocale = normalize(value);
+    if (supportedLocale) return catalog[supportedLocale].intl;
     const requested = String(value || "").trim().replace(/_/g, "-");
     if (requested) {
       try {

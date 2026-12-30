@@ -4,7 +4,9 @@
   const catalog = Object.freeze({
     en: Object.freeze({ name: "English", nativeName: "English", direction: "ltr", intl: "en-US" }),
     ru: Object.freeze({ name: "Russian", nativeName: "Русский", direction: "ltr", intl: "ru-RU" }),
-    tg: Object.freeze({ name: "Tajik", nativeName: "Тоҷикӣ", direction: "ltr", intl: "tg-TJ" })
+    tg: Object.freeze({ name: "Tajik", nativeName: "Тоҷикӣ", direction: "ltr", intl: "tg-TJ" }),
+    es: Object.freeze({ name: "Spanish", nativeName: "Español", direction: "ltr", intl: "es-ES" }),
+    fr: Object.freeze({ name: "French", nativeName: "Français", direction: "ltr", intl: "fr-FR" })
   });
   const supported = Object.keys(catalog);
   const normalize = (value) => {

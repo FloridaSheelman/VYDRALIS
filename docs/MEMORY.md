@@ -30,7 +30,7 @@ Stores proposed records with source conversation, optional source message, categ
 
 - Per-user opt-in for future automatic suggestions is stored in `user_memory_settings` and defaults to off.
 - When the user has opted in, the private Brain runtime may return up to three proposed memories per reply. The Worker validates and stores them as pending suggestions using the server-only service role key.
-- Users can review pending suggestions, approve them through an atomic RLS-respecting database function, or dismiss them. Suggestions never become long-term memories without explicit approval.
+- The Worker deduplicates proposals against active memories, existing pending suggestions and the current batch; a partial unique index prevents duplicate pending keys. Users can review pending suggestions, approve them through an atomic RLS-respecting database function, or dismiss them. Suggestions never become long-term memories without explicit approval.
 
 - Choose whether future automatic memory suggestions may be generated; the preference is stored per user in `user_memory_settings` and defaults to off.
 - This is a consent preference only. No automatic extraction runs until a private inference runtime and review workflow are implemented.

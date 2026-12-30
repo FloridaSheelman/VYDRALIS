@@ -219,7 +219,7 @@ create or replace function public.enforce_brain_request_rate_limit()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 declare
   recent_count integer;
 begin
@@ -238,7 +238,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists enforce_brain_request_rate_limit on public.brain_request_events;
 create trigger enforce_brain_request_rate_limit
@@ -250,7 +250,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   current_user_id uuid := auth.uid();
   current_count integer;
@@ -277,7 +277,7 @@ begin
 
   return current_count <= 20;
 end;
-$;
+$$;
 revoke all on function public.consume_brain_request() from public, anon;
 revoke all on function public.consume_brain_request() from public, anon, authenticated;
 
@@ -299,7 +299,7 @@ returns uuid
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare
   proposal public.user_memory_suggestions%rowtype;
   saved_memory_id uuid;
@@ -329,7 +329,7 @@ begin
 
   return saved_memory_id;
 end;
-$;
+$$;
 revoke all on function public.approve_user_memory_suggestion(uuid) from public, anon;
 grant execute on function public.approve_user_memory_suggestion(uuid) to authenticated;
 

@@ -57,6 +57,12 @@ globalThis.fetch = async (input, init = {}) => {
     const body = JSON.parse(init.body);
     assert.equal(body.user_id, userId);
     assert.equal(body.conversation_id, conversationId);
+    assert.equal(body.task, "chat");
+    assert.deepEqual(body.routing, {
+      policy: "private_runtime_only",
+      requested_capability: "conversation",
+      external_providers_allowed: false,
+    });
     assert.deepEqual(body.messages, [
       { role: "user", content: "Earlier question" },
       { role: "assistant", content: "Earlier answer" },
@@ -79,6 +85,9 @@ try {
   const statusBody = await status.json();
   assert.equal(statusBody.runtimeConfigured, false);
   assert.equal(statusBody.responseGenerationAvailable, false);
+  assert.equal(statusBody.runtimeState, "not_configured");
+  assert.equal(statusBody.routingPolicy, "private_runtime_only");
+  assert.equal(statusBody.externalProvidersAllowed, false);
 
   const unauthenticated = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
     method: "POST", headers: { "content-type": "application/json" },

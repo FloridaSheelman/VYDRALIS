@@ -37,6 +37,90 @@
   workspace.className = "workspace-layer hidden";
   workspace.innerHTML = '<aside class="workspace-side"><div class="brand"><span class="brand-mark">V</span><span>VYDRALIS</span></div><button class="new-conversation" id="wsNew">＋ New conversation</button><button class="active" data-wpane="chat">◈ &nbsp; Chat</button><button data-wpane="modules">▦ &nbsp; Modules</button><button data-wpane="profile">◎ &nbsp; Profile</button><div class="workspace-account" id="wsAccount"></div><button id="wsSignOut">↪ &nbsp; Sign out</button></aside><div class="workspace-content"><header class="workspace-head"><div><div class="eyebrow">PERSONAL WORKSPACE</div><h2 id="wsTitle">Chat</h2></div><button class="workspace-close" id="wsClose">Close workspace ×</button></header><div class="workspace-body"><section id="wsChatPane"><div class="workspace-chat"><div class="workspace-threads"><div class="eyebrow">RECENT CONVERSATIONS</div><div id="wsThreads"></div></div><div class="workspace-conversation"><div class="workspace-messages" id="wsMessages"><div class="workspace-empty">Your private workspace is ready.<br>Create a conversation to begin.</div></div><form class="workspace-composer" id="wsComposer"><textarea id="wsInput" rows="1" placeholder="Write a message…" required></textarea><button type="submit">↑</button><small>Saved to your account. The VYDRALIS Brain is not connected yet, so no AI response is simulated.</small></form></div></div></section><section id="wsModulesPane" class="hidden"><div class="module-grid"><article class="module-card featured"><h3>FOUNDATION</h3><p>Authentication, profile and private conversation storage.</p><span class="status status-live">ACTIVE</span></article><article class="module-card"><h3>VYDRALIS BRAIN</h3><p>Reasoning and model orchestration.</p><span class="status">IN DEVELOPMENT</span></article><article class="module-card"><h3>MEMORY</h3><p>Personal context and long-term recall.</p><span class="status">PLANNED</span></article><article class="module-card"><h3>LANGUAGE</h3><p>Multilingual experience.</p><span class="status">PLANNED</span></article></div></section><section id="wsProfilePane" class="hidden"><div class="workspace-profile"><div class="eyebrow">ACCOUNT SETTINGS</div><h2 id="wsEmail"></h2><form id="wsProfileForm"><label>Display name<input id="wsName" type="text" placeholder="Your name"></label><label>Preferred language<select id="wsLanguage"><option value="en">English</option><option value="ru">Русский</option><option value="tg">Тоҷикӣ</option><option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option></select></label><button class="btn btn-primary">Save profile</button><div class="workspace-toast" id="wsProfileMsg"></div></form></div></section></div></div>';
   document.body.appendChild(workspace);
+
+  // Particle brain visualizer: idle motion now, voice-reactive through the public voice event API.
+  const brainStage = document.createElement("div");
+  brainStage.className = "brain-stage";
+  brainStage.innerHTML = '<canvas id="vydralisBrain" aria-label="Animated particle brain"></canvas><div class="brain-caption"><i></i><span>VYDRALIS CORE</span><small id="brainState">LISTENING SPACE · IDLE</small></div>';
+  workspace.querySelector(".workspace-conversation").insertBefore(brainStage, $("wsMessages"));
+  const brainStyle = document.createElement("style");
+  brainStyle.textContent = `
+    .brain-stage{width:min(100%,850px);height:220px;flex:0 0 220px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 55%,rgba(112,154,160,.10),transparent 58%);border-bottom:1px solid rgba(180,190,190,.07)}
+    #vydralisBrain{width:min(100%,560px);height:100%;display:block}
+    .brain-caption{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;color:#b5c7c3;font:600 8px var(--display);letter-spacing:.2em;white-space:nowrap}
+    .brain-caption i{width:5px;height:5px;border-radius:50%;background:#8ed8c8;box-shadow:0 0 10px #8ed8c8}
+    .brain-caption small{color:#777f7d;font:500 7px var(--display);letter-spacing:.12em;margin-left:5px}
+    @media(max-width:760px){.brain-stage{height:175px;flex-basis:175px}.brain-caption{bottom:9px}.brain-caption small{font-size:6px}}
+    @media(prefers-reduced-motion:reduce){.brain-stage canvas{opacity:.8}}
+  `;
+  document.head.appendChild(brainStyle);
+  (() => {
+    const canvas=$("vydralisBrain"),ctx=canvas.getContext("2d");
+    if(!ctx)return;
+    let w=0,h=0,particles=[],voiceLevel=0,voiceActive=false,last=0;
+    const mask=document.createElement("canvas"),mctx=mask.getContext("2d");
+    const resize=()=>{
+      const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+      w=Math.max(1,Math.round(rect.width*dpr));h=Math.max(1,Math.round(rect.height*dpr));
+      canvas.width=w;canvas.height=h;mask.width=w;mask.height=h;
+      mctx.clearRect(0,0,w,h);
+      const sx=w/560,sy=h/260;
+      mctx.save();mctx.scale(sx,sy);mctx.fillStyle="#fff";mctx.beginPath();
+      // Two connected hemispheres with a distinct central cleft.
+      mctx.moveTo(280,220);
+      mctx.bezierCurveTo(248,239,211,227,190,211);
+      mctx.bezierCurveTo(151,215,119,190,119,158);
+      mctx.bezierCurveTo(91,135,104,97,131,83);
+      mctx.bezierCurveTo(132,48,167,28,200,42);
+      mctx.bezierCurveTo(222,15,264,27,278,58);
+      mctx.bezierCurveTo(292,26,334,15,359,42);
+      mctx.bezierCurveTo(395,27,429,49,429,83);
+      mctx.bezierCurveTo(458,103,469,139,441,160);
+      mctx.bezierCurveTo(442,193,408,215,371,210);
+      mctx.bezierCurveTo(347,229,311,238,280,220);
+      mctx.bezierCurveTo(272,193,289,176,278,151);
+      mctx.bezierCurveTo(269,128,287,106,280,82);
+      mctx.bezierCurveTo(271,109,290,127,280,151);
+      mctx.bezierCurveTo(270,176,289,194,280,220);
+      mctx.closePath();mctx.fill();mctx.restore();
+      const data=mctx.getImageData(0,0,w,h).data;particles=[];
+      const step=Math.max(4,Math.round(5*dpr));
+      for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+        if(data[(y*w+x)*4+3]>100&&Math.random()>.12)particles.push({x,y,ox:x,oy:y,phase:Math.random()*6.28,size:.65+Math.random()*1.35,seed:Math.random()*100});
+      }
+    };
+    const voiceApi={
+      setLevel(level){voiceLevel=Math.max(0,Math.min(1,Number(level)||0));},
+      setSpeaking(active){voiceActive=!!active;if(!voiceActive)voiceLevel=0;const label=$("brainState");if(label)label.textContent=voiceActive?"VOICE SIGNAL · ACTIVE":"LISTENING SPACE · IDLE";}
+    };
+    window.VYDRALIS_BRAIN=voiceApi;
+    window.addEventListener("vydralis:voice",e=>{const d=e.detail||{};if(typeof d.active==="boolean")voiceApi.setSpeaking(d.active);if(typeof d.level==="number")voiceApi.setLevel(d.level);});
+    window.addEventListener("resize",resize);resize();
+    const draw=(time)=>{
+      if(!canvas.isConnected)return;
+      const dt=Math.min(40,time-last||16);last=time;
+      voiceLevel+=( (voiceActive?Math.max(voiceLevel,.12):0)-voiceLevel)*.045;
+      ctx.clearRect(0,0,w,h);
+      const dpr=Math.min(devicePixelRatio||1,2),cx=w/2,cy=h/2;
+      const glow=ctx.createRadialGradient(cx,cy,5,cx,cy,w*.35);
+      glow.addColorStop(0,"rgba(120,190,180,"+(.035+voiceLevel*.12)+")");glow.addColorStop(1,"rgba(0,0,0,0)");
+      ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+      for(const p of particles){
+        const pulse=Math.sin(time*.0012+p.phase)*2.2;
+        const wave=(Math.sin(time*.004+p.seed)+1)*.5;
+        const amp=(voiceActive?voiceLevel:0);
+        const drift=Math.sin(time*.00055+p.phase)*2.2+wave*amp*12;
+        const x=p.ox+Math.sin(time*.0007+p.seed)*1.8+drift;
+        const y=p.oy+Math.cos(time*.0008+p.phase)*2.1+pulse*amp;
+        const alpha=.36+wave*.48+amp*.25;
+        ctx.beginPath();ctx.arc(x,y,p.size+(amp*1.8),0,Math.PI*2);
+        ctx.fillStyle="rgba("+(voiceActive?"169,225,207":"188,199,198")+","+Math.min(.95,alpha)+")";ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    };
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)requestAnimationFrame(draw);
+    else{ctx.fillStyle="#a9c8c1";for(const p of particles){ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}}
+  })();
   let currentConversation = null;
   const wsApi = async (path, options={}) => {
     if(!session?.access_token) throw new Error("Your session has expired. Please sign in again.");

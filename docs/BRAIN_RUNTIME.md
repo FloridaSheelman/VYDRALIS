@@ -1,0 +1,68 @@
+# VYDRALIS BRAIN — private runtime contract
+
+## Current state
+
+The Worker now exposes an authenticated gateway for a separately hosted, private inference runtime. No model is bundled into the Cloudflare Worker, and no AI answer is generated when the runtime is absent. This is an integration boundary, not a claim that a proprietary foundation model has already been trained.
+
+## Runtime configuration
+
+Configure these as **Cloudflare Worker secrets/variables**, never in `web/config.js` or Git:
+
+- `BRAIN_RUNTIME_URL`: HTTPS base URL of the private inference service.
+- `BRAIN_RUNTIME_TOKEN`: bearer token used only between the Worker and that runtime.
+
+The runtime must be controlled by the VYDRALIS project. No third-party model provider is selected or called by this gateway.
+
+## Runtime endpoint
+
+The Worker sends:
+
+`POST {BRAIN_RUNTIME_URL}/v1/generate`
+
+Headers:
+- `content-type: application/json`
+- `authorization: Bearer <BRAIN_RUNTIME_TOKEN>`
+
+Body:
+```json
+{
+  "input": "User message",
+  "conversation_id": "UUID",
+  "user_id": "UUID"
+}
+```
+
+Expected response:
+```json
+{
+  "output": "Generated response"
+}
+```
+
+The runtime should return UTF-8 JSON and complete within 25 seconds. The Worker caps accepted input at 8,000 characters and returned output at 24,000 characters.
+
+## Public API
+
+### `GET /api/brain/status`
+
+Returns whether runtime settings are present. It does not disclose the runtime URL, token, model weights, or private configuration. A configured runtime is not considered operational until an end-to-end inference test passes.
+
+### `POST /api/brain/chat`
+
+Requires `Authorization: Bearer <Supabase access token>` and JSON:
+
+```json
+{
+  "message": "Hello",
+  "conversationId": "UUID"
+}
+```
+
+Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned.
+
+## Important current limitations
+
+- The inference runtime and model weights are not connected yet.
+- Assistant responses are not persisted to the conversation history yet.
+- Cloudflare deployment of the latest Worker source has not been confirmed.
+- A future persistence path must preserve user ownership and must not expose service-role credentials to the browser.

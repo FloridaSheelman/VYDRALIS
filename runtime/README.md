@@ -64,7 +64,13 @@ This is a self-hostable inference adapter. It runs a local GGUF model through th
    - `BRAIN_RUNTIME_TOKEN`: the same random token from `.env`.
    - `SUPABASE_SERVICE_ROLE_KEY`: required if the Worker should persist assistant replies and pending memory suggestions.
 
-7. Verify `GET /api/brain/status`, then send an authenticated chat request and confirm a real model response. A health check alone does not mark generation as verified.
+7. Run the multilingual local smoke test with `BRAIN_RUNTIME_TOKEN` set in your shell:
+
+   ```sh
+   BRAIN_RUNTIME_TOKEN="$BRAIN_RUNTIME_TOKEN" python verify_runtime.py
+   ```
+
+   It sends short English, Russian, Tajik, Spanish and Chinese prompts, checks non-empty model output, and confirms the generation-verified health response. Then verify `GET /api/brain/status` and send an authenticated chat request through the Worker.
 
 ## Tests
 

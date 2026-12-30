@@ -16,6 +16,7 @@ let memoryConsent = false;
 let savedSuggestions = 0;
 let rateLimitAllowed = true;
 let rateLimitCalls = 0;
+let memorySearchRows = [];
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
   if (url.pathname === "/auth/v1/user") {
@@ -58,6 +59,13 @@ globalThis.fetch = async (input, init = {}) => {
     const proposals = JSON.parse(init.body);
     savedSuggestions += proposals.length;
     return new Response(JSON.stringify(proposals.map((item, index) => ({ ...item, id: `suggestion-${index}` }))), { status: 201 });
+  }
+  if (url.pathname === "/rest/v1/rpc/search_user_memories") {
+    assert.equal(init.method, "POST");
+    const search = JSON.parse(init.body);
+    assert.equal(search.search_text, "hello");
+    assert.equal(search.result_limit, 10);
+    return new Response(JSON.stringify(memorySearchRows), { status: 200 });
   }
   if (url.pathname === "/rest/v1/user_memories") {
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
@@ -192,6 +200,10 @@ try {
   assert.equal(savedSuggestions, 0);
 
   memoryConsent = true;
+  memorySearchRows = [
+    { memory_key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
+    { memory_key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
+  ];
   const generatedWithConsent = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
     method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({ message: "hello", conversationId }),

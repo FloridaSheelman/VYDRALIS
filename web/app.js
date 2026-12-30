@@ -18,7 +18,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
   const setUser = (user) => { session = user && user.access_token ? user : user ? {...JSON.parse(localStorage.getItem("vydralis_session")||"{}"),user} : null; const account = session?.user || user; $("loginTop").classList.toggle("hidden",!!account); $("signupTop").classList.toggle("hidden",!!account); $("heroStart").classList.toggle("hidden",!!account); $("ctaSignup").classList.toggle("hidden",!!account); $("userAvatar").classList.toggle("hidden",!account); $("userAvatar").textContent=(account?.email||"U").slice(0,1).toUpperCase(); if(account) $("userAvatar").title=account.email||"Account"; if(account) showDashboard(); else closeDashboard(); };
   const language = $("language");
   const languageRuntime = window.VYDRALIS_LANGUAGE;
-  const applyLanguage = (lang) => { const selected=languageRuntime?languageRuntime.apply(lang):lang; const d=dict[selected]||dict.en; document.documentElement.lang=selected; document.querySelectorAll("[data-i18n]").forEach(el=>{if(d[el.dataset.i18n])el.innerHTML=d[el.dataset.i18n];}); localStorage.setItem("vydralis_lang",selected); if($("wsLanguage") && $("wsLanguage").value!==selected) $("wsLanguage").value=selected; return selected; };
+  const applyLanguage = (lang) => { const selected=languageRuntime?languageRuntime.apply(lang):lang; const d=dict[selected]||dict.en; document.documentElement.lang=selected; document.querySelectorAll("[data-i18n]").forEach(el=>{if(d[el.dataset.i18n])el.innerHTML=d[el.dataset.i18n];}); localStorage.setItem("vydralis_lang",selected); if($("wsLanguage") && $("wsLanguage").value!==selected) $("wsLanguage").value=selected; window.VYDRALIS_WORKSPACE_I18N?.apply(selected); return selected; };
   language.value=languageRuntime?languageRuntime.initial():((localStorage.getItem("vydralis_lang")||"en")); applyLanguage(language.value); language.addEventListener("change",()=>applyLanguage(language.value));
   ["loginTop","tabLogin"].forEach(id=>$(id).addEventListener("click",()=>openAuth("login")));
   ["signupTop","heroStart","ctaSignup","tabSignup"].forEach(id=>$(id).addEventListener("click",()=>openAuth("signup")));
@@ -76,6 +76,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
   workspace.className = "workspace-layer hidden";
   workspace.innerHTML = '<aside class="workspace-side"><div class="brand"><span class="brand-mark">V</span><span>VYDRALIS</span></div><button class="new-conversation" id="wsNew">＋ New conversation</button><button class="active" data-wpane="chat">◈ &nbsp; Chat</button><button data-wpane="modules">▦ &nbsp; Modules</button><button data-wpane="profile">◎ &nbsp; Profile</button><button data-wpane="memory">✧ &nbsp; Memory</button><div class="workspace-account" id="wsAccount"></div><button id="wsSignOut">↪ &nbsp; Sign out</button></aside><div class="workspace-content"><header class="workspace-head"><div><div class="eyebrow">PERSONAL WORKSPACE</div><h2 id="wsTitle">Chat</h2></div><button class="workspace-close" id="wsClose">Close workspace ×</button></header><div class="workspace-body"><section id="wsChatPane"><div class="workspace-chat"><div class="workspace-threads"><div class="eyebrow">RECENT CONVERSATIONS</div><div id="wsThreads"></div></div><div class="workspace-conversation"><div class="workspace-messages" id="wsMessages"><div class="workspace-empty">Your private workspace is ready.<br>Create a conversation to begin.</div></div><form class="workspace-composer" id="wsComposer"><textarea id="wsInput" rows="1" placeholder="Write a message…" required></textarea><button type="submit">↑</button><small>Saved to your account. The VYDRALIS Brain is not connected yet, so no AI response is simulated.</small></form></div></div></section><section id="wsModulesPane" class="hidden"><div class="module-grid"><article class="module-card featured"><h3>FOUNDATION</h3><p>Authentication, profile and private conversation storage.</p><span class="status status-live">ACTIVE</span></article><article class="module-card"><h3>VYDRALIS BRAIN</h3><p>Reasoning and model orchestration.</p><span class="status">IN DEVELOPMENT</span></article><article class="module-card"><h3>MEMORY</h3><p>Personal context and long-term recall.</p><span class="status">PLANNED</span></article><article class="module-card"><h3>LANGUAGE</h3><p>Multilingual experience.</p><span class="status">PLANNED</span></article></div></section><section id="wsMemoryPane" class="hidden"><div class="workspace-profile ws-memory"><div class="eyebrow">PRIVATE LONG-TERM MEMORY</div><h2>Your memory</h2><p class="workspace-status">Only you can access these records. Add facts, preferences, goals or project notes that VYDRALIS should use as context.</p><form id="wsMemoryForm"><label>Memory title<input id="wsMemoryKey" type="text" maxlength="120" placeholder="e.g. preferred language" required></label><label>Category<select id="wsMemoryCategory"><option value="preference">Preference</option><option value="profile">Profile</option><option value="goal">Goal</option><option value="project">Project</option><option value="fact">Fact</option><option value="instruction">Instruction</option></select></label><label>Memory content<textarea id="wsMemoryContent" rows="3" maxlength="4000" placeholder="What should VYDRALIS remember?" required></textarea></label><label>Importance<select id="wsMemoryImportance"><option value="5">5 · Highest</option><option value="4">4 · High</option><option value="3" selected>3 · Normal</option><option value="2">2 · Low</option><option value="1">1 · Lowest</option></select></label><button class="btn btn-primary" id="wsMemorySave" type="submit">Save memory</button><div class="workspace-toast" id="wsMemoryMsg"></div></form><div class="ws-memory-list-head"><h3>Saved memories</h3><label class="ws-memory-filter"><input type="checkbox" id="wsMemoryShowInactive"> Show archived</label><button type="button" class="workspace-close" id="wsMemoryRefresh">Refresh</button></div><div id="wsMemoryList" class="ws-memory-list"><p class="workspace-status">Loading your memories…</p></div></div></section><section id="wsProfilePane" class="hidden"><div class="workspace-profile"><div class="eyebrow">ACCOUNT SETTINGS</div><h2 id="wsEmail"></h2><form id="wsProfileForm"><label>Display name<input id="wsName" type="text" placeholder="Your name"></label><label>Preferred language<select id="wsLanguage"><option value="en">English</option><option value="ru">Русский</option><option value="tg">Тоҷикӣ</option><option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option></select></label><button class="btn btn-primary">Save profile</button><div class="workspace-toast" id="wsProfileMsg"></div></form></div></section></div></div>';
   document.body.appendChild(workspace);
+  window.VYDRALIS_WORKSPACE_I18N?.apply(language.value);
 
   // Particle brain visualizer: idle motion now, voice-reactive through the public voice event API.
   const brainStage = document.createElement("div");
@@ -219,7 +220,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
   async function loadWsProfile(){
     const uid=session?.user?.id;if(!uid)return;
     const rows=await wsApi("/rest/v1/user_profiles?select=display_name,preferred_language&id=eq."+encodeURIComponent(uid));
-    if(rows[0]){$("wsName").value=rows[0].display_name||"";$("wsLanguage").value=rows[0].preferred_language||"en";}
+    if(rows[0]){$("wsName").value=rows[0].display_name||"";$("wsLanguage").value=rows[0].preferred_language||"en";if(language.value!==$("wsLanguage").value){language.value=$("wsLanguage").value;applyLanguage(language.value);}}
   }
   async function loadWsThreads(){
     const rows=await wsApi("/rest/v1/conversations?select=id,title,updated_at&order=updated_at.desc&limit=50");
@@ -254,12 +255,12 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
   workspace.querySelectorAll("[data-wpane]").forEach(b=>b.addEventListener("click",()=>{wsPane(b.dataset.wpane);if(b.dataset.wpane==="memory")loadWsMemories();}));
   const memoryMessage = (text, bad=false) => { const el=$("wsMemoryMsg"); if(el){el.textContent=text;el.style.color=bad?"#e59b9b":"#83c9a0";} };
   async function loadWsMemories(){
-    $("wsMemoryList").innerHTML='<p class="workspace-status">Loading your memories…</p>';
+    $("wsMemoryList").innerHTML='<p class="workspace-status">'+window.VYDRALIS_WORKSPACE_I18N.get("loadingMemories",language.value)+'</p>';
     try{
       const showInactive=$("wsMemoryShowInactive")?.checked===true;
       const filter=showInactive?"":"&is_active=eq.true";
       const rows=await wsApi("/rest/v1/user_memories?select=id,memory_key,content,category,importance,is_active,updated_at&order=importance.desc,updated_at.desc&limit=100"+filter);
-      if(!rows.length){$("wsMemoryList").innerHTML='<p class="workspace-status">'+(showInactive?"No memories found.":"No active memories yet. Add your first memory above.")+'</p>';return;}
+      if(!rows.length){$("wsMemoryList").innerHTML='<p class="workspace-status">'+(showInactive?window.VYDRALIS_WORKSPACE_I18N.get("noMemories",language.value):window.VYDRALIS_WORKSPACE_I18N.get("noActiveMemories",language.value))+'</p>';return;}
       $("wsMemoryList").innerHTML=rows.map(row=>'<article class="ws-memory-item" data-memory-id="'+escapeHtml(row.id)+'"><div class="ws-memory-item-top"><strong>'+escapeHtml(row.memory_key)+'</strong><span>'+escapeHtml(row.category)+' · '+Number(row.importance||3)+'/5 · '+(row.is_active?"Active":"Archived")+'</span></div><p>'+escapeHtml(row.content)+'</p><div class="ws-memory-actions">'+(row.is_active?'<button type="button" data-memory-edit="'+escapeHtml(row.id)+'">Edit</button>':'')+'<button type="button" data-memory-toggle="'+escapeHtml(row.id)+'" data-active="'+String(row.is_active)+'">'+(row.is_active?"Archive":"Restore")+'</button><button type="button" data-memory-delete="'+escapeHtml(row.id)+'">Delete</button></div></article>').join("");
       $("wsMemoryList").querySelectorAll("[data-memory-edit]").forEach(button=>button.addEventListener("click",()=>{
         const row=rows.find(item=>item.id===button.dataset.memoryEdit);if(!row)return;
@@ -268,11 +269,11 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
       }));
       $("wsMemoryList").querySelectorAll("[data-memory-toggle]").forEach(button=>button.addEventListener("click",async()=>{
         const active=button.dataset.active==="true";
-        try{await wsApi("/rest/v1/user_memories?id=eq."+encodeURIComponent(button.dataset.memoryToggle),{method:"PATCH",headers:{"prefer":"return=minimal"},body:JSON.stringify({is_active:!active,updated_at:new Date().toISOString()})});memoryMessage(active?"Memory archived.":"Memory restored.");await loadWsMemories();}catch(err){memoryMessage(err.message,true);}
+        try{await wsApi("/rest/v1/user_memories?id=eq."+encodeURIComponent(button.dataset.memoryToggle),{method:"PATCH",headers:{"prefer":"return=minimal"},body:JSON.stringify({is_active:!active,updated_at:new Date().toISOString()})});memoryMessage(window.VYDRALIS_WORKSPACE_I18N.get(active?"memoryArchived":"memoryRestored",language.value));await loadWsMemories();}catch(err){memoryMessage(err.message,true);}
       }));
       $("wsMemoryList").querySelectorAll("[data-memory-delete]").forEach(button=>button.addEventListener("click",async()=>{
-        if(!confirm("Delete this saved memory?"))return;
-        try{await wsApi("/rest/v1/user_memories?id=eq."+encodeURIComponent(button.dataset.memoryDelete),{method:"DELETE",headers:{"prefer":"return=minimal"}});memoryMessage("Memory deleted.");await loadWsMemories();}catch(err){memoryMessage(err.message,true);}
+        if(!confirm(window.VYDRALIS_WORKSPACE_I18N.get("deleteConfirm",language.value)))return;
+        try{await wsApi("/rest/v1/user_memories?id=eq."+encodeURIComponent(button.dataset.memoryDelete),{method:"DELETE",headers:{"prefer":"return=minimal"}});memoryMessage(window.VYDRALIS_WORKSPACE_I18N.get("memoryDeleted",language.value));await loadWsMemories();}catch(err){memoryMessage(err.message,true);}
       }));
     }catch(err){$("wsMemoryList").innerHTML='<p class="workspace-status">'+escapeHtml(err.message)+'</p>';}
   }
@@ -284,9 +285,9 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     const editId=$("wsMemoryForm").dataset.editId;
     const record={memory_key:key,content,category:$("wsMemoryCategory").value,importance:Number($("wsMemoryImportance").value),source:"user",is_active:true,updated_at:new Date().toISOString()};
     try{
-      if(editId){await wsApi("/rest/v1/user_memories?id=eq."+encodeURIComponent(editId),{method:"PATCH",headers:{"prefer":"return=minimal"},body:JSON.stringify(record)});memoryMessage("Memory updated.");}
-      else{record.user_id=session.user.id;await wsApi("/rest/v1/user_memories",{method:"POST",headers:{"prefer":"return=minimal"},body:JSON.stringify(record)});memoryMessage("Memory saved.");}
-      $("wsMemoryForm").reset();delete $("wsMemoryForm").dataset.editId;$("wsMemorySave").textContent="Save memory";await loadWsMemories();
+      if(editId){await wsApi("/rest/v1/user_memories?id=eq."+encodeURIComponent(editId),{method:"PATCH",headers:{"prefer":"return=minimal"},body:JSON.stringify(record)});memoryMessage(window.VYDRALIS_WORKSPACE_I18N.get("memoryUpdated",language.value));}
+      else{record.user_id=session.user.id;await wsApi("/rest/v1/user_memories",{method:"POST",headers:{"prefer":"return=minimal"},body:JSON.stringify(record)});memoryMessage(window.VYDRALIS_WORKSPACE_I18N.get("memorySaved",language.value));}
+      $("wsMemoryForm").reset();delete $("wsMemoryForm").dataset.editId;$("wsMemorySave").textContent=window.VYDRALIS_WORKSPACE_I18N.get("saveMemory",language.value);await loadWsMemories();
     }catch(err){memoryMessage(err.message,true);}
     finally{$("wsMemorySave").disabled=false;}
   });
@@ -298,13 +299,9 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     try{
       const response=await fetch(cfg.API_URL.replace(/\/$/,"")+"/api/brain/status",{cache:"no-store"});
       const status=await response.json().catch(()=>({}));
-      notice.textContent=status.runtimeConfigured
-        ? (status.historyPersistenceConfigured
-          ? "Private VYDRALIS inference is configured. Assistant history saving is enabled in the Worker; live persistence is confirmed per reply."
-          : "Private VYDRALIS inference is configured, but assistant replies will not be saved to history until the server-side persistence secret is configured.")
-        : "VYDRALIS BRAIN is not connected yet. Your messages are saved; AI replies are unavailable until the private inference runtime is connected.";
+      const tr=window.VYDRALIS_WORKSPACE_I18N.get;notice.textContent=status.runtimeConfigured?(status.historyPersistenceConfigured?tr("brainConfigured",language.value):tr("brainNoPersistence",language.value)):tr("brainUnavailable",language.value);
     }catch{
-      notice.textContent="VYDRALIS BRAIN status is unavailable. Your messages can still be saved.";
+      notice.textContent=window.VYDRALIS_WORKSPACE_I18N.get("brainStatusError",language.value);
     }
   }
   async function requestBrainReply(message){
@@ -331,15 +328,15 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     try{if(!currentConversation)await createWsConversation();
       await wsApi("/rest/v1/messages",{method:"POST",headers:{"prefer":"return=minimal"},body:JSON.stringify({conversation_id:currentConversation,user_id:session.user.id,role:"user",content})});
       await wsApi("/rest/v1/conversations?id=eq."+encodeURIComponent(currentConversation),{method:"PATCH",headers:{"prefer":"return=minimal"},body:JSON.stringify({title:content.slice(0,48),updated_at:new Date().toISOString()})});
-      $("wsInput").value="";await openWsConversation(currentConversation);try{await requestBrainReply(content);}catch(brainError){showToast("Message saved. "+brainError.message,true);}
+      $("wsInput").value="";await openWsConversation(currentConversation);try{await requestBrainReply(content);}catch(brainError){showToast(window.VYDRALIS_WORKSPACE_I18N.get("messageSaved",language.value)+brainError.message,true);}
     }catch(err){showToast(err.message,true);}finally{sendButton.disabled=false;sendButton.textContent="↑";$("wsInput").focus();}
   });
   $("wsProfileForm").addEventListener("submit",async e=>{
-    e.preventDefault();try{await wsApi("/rest/v1/user_profiles?on_conflict=id",{method:"POST",headers:{"prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:session.user.id,display_name:$("wsName").value.trim(),preferred_language:$("wsLanguage").value,updated_at:new Date().toISOString()})});wsToast("Profile saved.");}catch(err){wsToast(err.message);}
+    e.preventDefault();try{await wsApi("/rest/v1/user_profiles?on_conflict=id",{method:"POST",headers:{"prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:session.user.id,display_name:$("wsName").value.trim(),preferred_language:$("wsLanguage").value,updated_at:new Date().toISOString()})});language.value=$("wsLanguage").value;applyLanguage(language.value);wsToast(window.VYDRALIS_WORKSPACE_I18N.get("profileSaved",language.value));}catch(err){wsToast(err.message);}
   });
   $("wsSignOut").addEventListener("click",async()=>{
     try{await api("/auth/v1/logout",{method:"POST",headers:{authorization:"Bearer "+session.access_token},body:"{}"});}catch{}
-    localStorage.removeItem("vydralis_session");setUser(null);showToast("Signed out.");
+    localStorage.removeItem("vydralis_session");setUser(null);showToast(window.VYDRALIS_WORKSPACE_I18N.get("signedOut",language.value));
   });
 
 })();

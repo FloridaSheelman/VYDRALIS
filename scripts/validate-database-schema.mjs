@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const schema = await readFile(new URL("../supabase/schema.sql", import.meta.url), "utf8");
+const migrations = [
+  "20261230173800_create_user_memories.sql",
+  "20261231003000_create_user_memory_settings.sql",
+  "20261231004500_create_user_memory_suggestions.sql",
+  "20261231010000_add_memory_suggestion_approval_rpc.sql",
+  "20261231013000_use_rls_rate_limit_events.sql"
+];
+const migrationContents = await Promise.all(migrations.map(name =>
+  readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")
+));
+
+assert.equal((schema.match(/\$\$/g) || []).length % 2, 0, "SQL dollar-quoted function blocks must be paired");
+for (const table of ["user_memories", "user_memory_settings", "user_memory_suggestions", "brain_request_events"]) {
+  assert.match(schema, new RegExp("create table if not exists public\\." + table), table + " must be in bootstrap schema");
+  assert.match(schema, new RegExp("alter table public\\." + table + " enable row level security"), table + " must enable RLS");
+}
+assert.match(schema, /grant update \(status, reviewed_at\) on public\.user_memory_suggestions to authenticated/);
+assert.match(schema, /grant insert \(user_id\) on public\.brain_request_events to authenticated/);
+assert.match(schema, /create or replace function public\.approve_user_memory_suggestion[\s\S]*?security invoker[\s\S]*?set search_path = ''/);
+assert.match(schema, /create or replace function public\.enforce_brain_request_rate_limit[\s\S]*?set search_path = ''/);
+assert.doesNotMatch(schema, /create or replace function public\.consume_brain_request/);
+assert.match(schema, /brain_rate_limit_exceeded/);
+assert.match(schema, /pg_advisory_xact_lock/);
+assert.ok(migrationContents.every(Boolean), "All production migrations must exist");
+assert.match(migrationContents[2], /user_memory_suggestions_select_own/);
+assert.match(migrationContents[3], /approve_user_memory_suggestion/);
+assert.match(migrationContents[4], /brain_request_events/);
+
+console.log("Database schema and migration checks passed.");

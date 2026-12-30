@@ -64,6 +64,10 @@ Requires `Authorization: Bearer <Supabase access token>` and JSON:
 
 Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. It then retrieves up to 12 recent messages from that same conversation, scoped to the same user and protected by Supabase RLS. The context is sent oldest-first, with per-message and aggregate size limits. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned.
 
+## Memory integration status
+
+A separate `public.user_memories` table now stores user-owned long-term memory records with row-level security. The Brain gateway does not yet load these records or pass them to the inference runtime; that is the next integration step. See `docs/MEMORY.md`.
+
 ## Important current limitations
 
 - The inference runtime and model weights are not connected yet.

@@ -140,6 +140,12 @@ assert.equal(localeApi.localeTag("pt-BR"), "pt-BR");
 assert.equal(localeApi.localeTag("zh-CN"), "zh-CN");
 assert.equal(localeApi.localeTag("tr-TR"), "tr-TR");
 assert.equal(localeApi.localeTag("id-ID"), "id-ID");
+for (const locale of ["en", "ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id"]) {
+  assert.ok(localeApi.formatDate(new Date("2026-12-31T12:00:00Z"), locale), `Date formatting must work for ${locale}`);
+  assert.ok(localeApi.formatNumber(1234.56, {}, locale), `Number formatting must work for ${locale}`);
+  assert.ok(localeApi.formatCurrency(1234.56, "USD", locale), `Currency formatting must work for ${locale}`);
+  assert.ok(localeApi.formatRelativeTime(-1, "day", locale), `Relative time formatting must work for ${locale}`);
+}
 assert.ok(localeApi.formatDate("2026-12-31", {}, "zh-CN").length > 0);
 assert.ok(localeApi.formatNumber(12345.6, {}, "hi-IN").length > 0);
 

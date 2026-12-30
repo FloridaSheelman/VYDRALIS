@@ -22,11 +22,14 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
     return new Response(JSON.stringify({ id: userId }), { status: 200 });
   }
-  if (url.pathname === "/rest/v1/rpc/consume_brain_request") {
+  if (url.pathname === "/rest/v1/brain_request_events") {
     assert.equal(init.method, "POST");
     assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
+    assert.equal(JSON.parse(init.body).user_id, userId);
     rateLimitCalls++;
-    return new Response(JSON.stringify(rateLimitAllowed), { status: 200 });
+    return rateLimitAllowed
+      ? new Response(null, { status: 201 })
+      : new Response(JSON.stringify({ code: "P0001", message: "brain_rate_limit_exceeded" }), { status: 400 });
   }
   if (url.pathname === "/rest/v1/conversations") {
     assert.equal(url.searchParams.get("id"), `eq.${conversationId}`);

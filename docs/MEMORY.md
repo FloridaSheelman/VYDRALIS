@@ -4,7 +4,15 @@
 
 The memory layer stores explicit, per-user facts, preferences, goals, project context, and instructions. It is not yet an automatic memory-extraction engine. Automatic extraction remains deliberately disabled until a private inference runtime exists and users can explicitly opt in and review proposed records. Users control records through the authenticated workspace.
 
-## Table: public.user_memories
+## Tables
+
+### `public.user_memory_settings`
+Stores the user's explicit `auto_suggestions_enabled` preference. It defaults to false and is readable/writable only by that user.
+
+### `public.user_memory_suggestions`
+Stores proposed records with source conversation, optional source message, category, importance, pending/approved/dismissed status and review timestamp. The Worker is the only writer for new proposals; authenticated users can read and update only their own rows.
+
+### `public.user_memories`
 
 | Field | Purpose |
 |---|---|
@@ -19,6 +27,10 @@ The memory layer stores explicit, per-user facts, preferences, goals, project co
 | created_at, updated_at | Timestamps |
 
 ## User controls
+
+- Per-user opt-in for future automatic suggestions is stored in `user_memory_settings` and defaults to off.
+- When the user has opted in, the private Brain runtime may return up to three proposed memories per reply. The Worker validates and stores them as pending suggestions using the server-only service role key.
+- Users can review pending suggestions, approve them through an atomic RLS-respecting database function, or dismiss them. Suggestions never become long-term memories without explicit approval.
 
 - Choose whether future automatic memory suggestions may be generated; the preference is stored per user in `user_memory_settings` and defaults to off.
 - This is a consent preference only. No automatic extraction runs until a private inference runtime and review workflow are implemented.
@@ -40,14 +52,14 @@ The memory layer stores explicit, per-user facts, preferences, goals, project co
 
 ## Current limitations
 
-- Memory entries are manually created/imported; automatic extraction, semantic retrieval, deduplication, and conflict resolution are not implemented.
+- Suggestion generation requires a connected private runtime that honors `memory_suggestions_enabled`; it is not active in production until such a runtime is connected and verified. Semantic retrieval, deduplication and conflict resolution are not implemented.
 - The Brain gateway passes active memories to the private runtime, but the runtime and model weights are not connected yet.
 - A per-user opt-in preference now exists and defaults to off. Automatic extraction and a review queue remain disabled until a private inference runtime and reviewed suggestion workflow exist.
 - Application-level quotas and abuse throttling are still required before broad public launch.
 
 ## Next steps
 
-1. Implement the private-runtime extraction pipeline and a review-before-save queue; the user opt-in setting is now in place.
+1. Connect and verify a private runtime that can return structured memory suggestions; the consent gate, pending queue and review-before-save workflow are implemented.
 2. Add safe deduplication and update proposals rather than silently overwriting user memories.
 3. Add usage limits and operational monitoring.
 4. Verify the deployed Worker and frontend against the live project.

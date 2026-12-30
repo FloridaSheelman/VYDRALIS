@@ -8,14 +8,18 @@
     es: Object.freeze({ name: "Spanish", nativeName: "Español", direction: "ltr", intl: "es-ES" }),
     fr: Object.freeze({ name: "French", nativeName: "Français", direction: "ltr", intl: "fr-FR" }),
     de: Object.freeze({ name: "German", nativeName: "Deutsch", direction: "ltr", intl: "de-DE" }),
-    pt: Object.freeze({ name: "Portuguese", nativeName: "Português", direction: "ltr", intl: "pt-BR" }),
+    pt: Object.freeze({ name: "Portuguese", nativeName: "Português (Brasil)", direction: "ltr", intl: "pt-BR" }),
     zh: Object.freeze({ name: "Chinese (Simplified)", nativeName: "简体中文", direction: "ltr", intl: "zh-CN" }),
     tr: Object.freeze({ name: "Turkish", nativeName: "Türkçe", direction: "ltr", intl: "tr-TR" }),
     id: Object.freeze({ name: "Indonesian", nativeName: "Bahasa Indonesia", direction: "ltr", intl: "id-ID" })
   });
   const supported = Object.keys(catalog);
   const normalize = (value) => {
-    const candidate = String(value || "").trim().toLowerCase().split(/[-_]/)[0];
+    const normalized = String(value || "").trim().toLowerCase().replace(/_/g, "-");
+    const parts = normalized.split("-");
+    const candidate = parts[0];
+    if (candidate === "zh" && (parts.includes("hant") || ["tw", "hk", "mo"].includes(parts[1]))) return null;
+    if (candidate === "pt" && parts.length > 1 && parts[1] !== "br") return null;
     return Object.prototype.hasOwnProperty.call(catalog, candidate) ? candidate : null;
   };
   const detect = () => {

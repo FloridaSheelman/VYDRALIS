@@ -19,6 +19,7 @@ These are the only locales currently backed by complete landing-page dictionarie
 - Sets both `<html lang>` and `<html dir>`.
 - Persists explicit selection in `localStorage`.
 - Emits `vydralis:language-change` with the resolved locale and direction.
+- Exposes `Intl`-based date, number, currency, and relative-time formatters for the three enabled locales.
 
 ### Current limits
 - The landing page, authentication modal, workspace navigation, module descriptions, memory form and archive actions, profile form, memory states and Brain availability notices now have English, Russian and Tajik UI strings. Some detailed API errors and generated conversation labels remain English.
@@ -29,6 +30,6 @@ These are the only locales currently backed by complete landing-page dictionarie
 ### Next implementation work
 1. Move all user-visible strings into locale dictionaries.
 2. Translate workspace, authentication, profile, memory and error states.
-3. Add locale-aware date, number and plural formatting using `Intl`.
+3. Add plural rules and integrate locale-aware date, number, currency and relative-time formatters throughout all workspace screens.
 4. Add reviewed translations for additional languages, including RTL layout tests.
 5. Persist the selected locale to the authenticated user profile and synchronize across devices.

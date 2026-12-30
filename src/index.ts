@@ -135,6 +135,44 @@ export default {
         return json(request, env, { error: "Could not verify conversation access" }, 502);
       }
 
+      // Load only this user's recent messages from the already-verified conversation.
+      // RLS is still enforced by Supabase using the user's access token.
+      let contextMessages: Array<{ role: "user" | "assistant"; content: string }>;
+      try {
+        const contextUrl = new URL("/rest/v1/messages", env.SUPABASE_URL);
+        contextUrl.searchParams.set("select", "role,content,created_at");
+        contextUrl.searchParams.set("conversation_id", `eq.${conversationId}`);
+        contextUrl.searchParams.set("user_id", `eq.${user.id}`);
+        contextUrl.searchParams.set("order", "created_at.desc");
+        contextUrl.searchParams.set("limit", "12");
+        const contextResponse = await fetch(contextUrl, {
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            authorization: `Bearer ${token}`,
+            accept: "application/json",
+          },
+        });
+        if (!contextResponse.ok) {
+          return json(request, env, { error: "Could not load conversation context" }, 502);
+        }
+        const rows = await contextResponse.json() as Array<{ role?: unknown; content?: unknown }>;
+        let totalChars = 0;
+        contextMessages = rows
+          .filter((row): row is { role: "user" | "assistant"; content: string } =>
+            (row.role === "user" || row.role === "assistant") &&
+            typeof row.content === "string" && row.content.length > 0
+          )
+          .map((row) => {
+            const content = row.content.slice(0, 8000);
+            totalChars += content.length;
+            return { role: row.role, content };
+          })
+          .filter(() => totalChars <= 24000)
+          .reverse();
+      } catch {
+        return json(request, env, { error: "Could not load conversation context" }, 502);
+      }
+
       if (!env.BRAIN_RUNTIME_URL || !env.BRAIN_RUNTIME_TOKEN) {
         return json(request, env, { error: "VYDRALIS Brain inference runtime is not connected yet" }, 503);
       }
@@ -158,6 +196,7 @@ export default {
           },
           body: JSON.stringify({
             input: message,
+            messages: contextMessages,
             conversation_id: conversationId,
             user_id: user.id,
           }),

@@ -211,7 +211,9 @@ revoke update on public.user_memory_suggestions from authenticated;
 grant update (status, reviewed_at) on public.user_memory_suggestions to authenticated;
 grant select, insert, update, delete on public.conversations to authenticated;
 grant select, insert, delete on public.messages to authenticated;
-grant select, insert on public.brain_request_events to authenticated;
+grant select on public.brain_request_events to authenticated;
+revoke insert on public.brain_request_events from authenticated;
+grant insert (user_id) on public.brain_request_events to authenticated;
 revoke update, delete, truncate, references, trigger on public.brain_request_events from authenticated;
 revoke all on public.user_profiles, public.conversations, public.messages from anon;
 

@@ -30,7 +30,10 @@ jobs:
         run: npm run typecheck
 
       - name: Check frontend JavaScript syntax
-        run: node --check web/app.js
+        run: |
+          node --check web/app.js
+          node --check web/language-runtime.js
+          node --check web/workspace-i18n.js
 
       - name: Run frontend security and escaping tests
         run: npm run test:frontend
@@ -44,3 +47,5 @@ jobs:
           test -s web/styles.css
           test -s web/config.js
           test -s web/app.js
+          test -s web/language-runtime.js
+          test -s web/workspace-i18n.js

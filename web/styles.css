@@ -47,3 +47,19 @@ html[dir="rtl"] .modal-close{right:auto;left:17px}
 html[dir="rtl"] .auth-modal{direction:rtl;text-align:right}
 html[dir="rtl"] select{direction:rtl;text-align:right}
 @media(max-width:760px){html[dir="rtl"] .hero{direction:rtl}html[dir="rtl"] .hero-copy{text-align:right}}
+
+html[dir="rtl"] .workspace-layer{direction:rtl}
+html[dir="rtl"] .workspace-side{border-right:0;border-left:1px solid #292825}
+html[dir="rtl"] .workspace-side button{text-align:right}
+html[dir="rtl"] .workspace-account{text-align:right}
+html[dir="rtl"] .workspace-chat{direction:rtl}
+html[dir="rtl"] .workspace-threads{border-right:0;border-left:1px solid #242320}
+html[dir="rtl"] .workspace-threads button{text-align:right}
+html[dir="rtl"] .workspace-message{direction:rtl;text-align:right;border-radius:19px 19px 19px 5px}
+html[dir="rtl"] .workspace-message.mine{align-self:flex-start}
+html[dir="rtl"] .workspace-message:not(.mine){align-self:flex-end}
+html[dir="rtl"] .workspace-composer{direction:rtl}
+html[dir="rtl"] .workspace-composer textarea{direction:rtl;text-align:right}
+html[dir="rtl"] .workspace-profile,html[dir="rtl"] .ws-memory{direction:rtl;text-align:right}
+html[dir="rtl"] .workspace-profile input,html[dir="rtl"] .workspace-profile select,html[dir="rtl"] .ws-memory input,html[dir="rtl"] .ws-memory select,html[dir="rtl"] .ws-memory textarea{direction:rtl;text-align:right}
+html[dir="rtl"] .ws-memory-item-top,html[dir="rtl"] .ws-memory-actions{direction:rtl}

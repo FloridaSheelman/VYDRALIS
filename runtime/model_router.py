@@ -10,8 +10,9 @@ TASK_ENV = {
     "chat": "LLAMA_CHAT_URL",
     "code": "LLAMA_CODE_URL",
     "translate": "LLAMA_TRANSLATE_URL",
+    "plan": "LLAMA_PLAN_URL",
 }
-DEFAULT_PRIVATE_HOSTS = {"llama", "llama-chat", "llama-code", "llama-translate", "localhost", "127.0.0.1"}
+DEFAULT_PRIVATE_HOSTS = {"llama", "llama-chat", "llama-code", "llama-translate", "llama-plan", "localhost", "127.0.0.1"}
 
 
 def model_endpoint(task: str) -> str:

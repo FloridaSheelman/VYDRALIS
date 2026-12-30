@@ -2,8 +2,8 @@ interface Env {
   APP_NAME: string;
   APP_ENV: string;
   PUBLIC_SITE_URL?: string;
-  SUPABASE_URL: string;
-  SUPABASE_ANON_KEY: string;
+  SUPABASE_URL?: string;
+  SUPABASE_ANON_KEY?: string;
 }
 
 function corsHeaders(request: Request, env: Env): Headers {
@@ -44,10 +44,16 @@ export default {
     }
 
     if (url.pathname === "/health" && request.method === "GET") {
+      const supabaseConfigured = Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY);
       return json(request, env, {
         status: "ok",
         service: env.APP_NAME || "VYDRALIS",
         environment: env.APP_ENV || "development",
+        capabilities: {
+          staticAssets: true,
+          authenticationBackendConfigured: supabaseConfigured,
+          brain: false,
+        },
         timestamp: new Date().toISOString(),
       });
     }

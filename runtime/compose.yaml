@@ -1,0 +1,38 @@
+services:
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command:
+      - --model
+      - /models/model.gguf
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --ctx-size
+      - "4096"
+      - --n-gpu-layers
+      - "${GPU_LAYERS:-0}"
+    volumes:
+      - ${MODEL_DIR:-./models}:/models:ro
+    restart: unless-stopped
+    networks:
+      - brain-private
+
+  runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      BRAIN_RUNTIME_TOKEN: ${BRAIN_RUNTIME_TOKEN:?Set a 32+ character secret}
+      LLAMA_CPP_URL: http://llama:8080
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      - llama
+    restart: unless-stopped
+    networks:
+      - brain-private
+
+networks:
+  brain-private:
+    internal: true

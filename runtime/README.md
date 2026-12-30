@@ -6,6 +6,7 @@ This is a self-hostable inference adapter. It runs a local GGUF model through th
 
 - Authenticated `GET /health` for the Worker health probe.
 - Authenticated `POST /v1/generate` matching `docs/BRAIN_RUNTIME.md`.
+- Task-based private model routing for chat, code and translation; unconfigured task routes fail closed, and public/external model-provider hosts are rejected.
 - Local model inference through an internal Docker network.
 - Prompt assembly from conversation history and the user's saved memories.
 - Consent-gated, structured memory suggestions. Suggestions are returned to the Worker and remain pending until the user approves them.

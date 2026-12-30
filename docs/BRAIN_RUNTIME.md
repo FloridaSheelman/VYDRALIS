@@ -10,6 +10,7 @@ Configure these as **Cloudflare Worker secrets/variables**, never in `web/config
 
 - `BRAIN_RUNTIME_URL`: HTTPS base URL of the private inference service.
 - `BRAIN_RUNTIME_TOKEN`: bearer token used only between the Worker and that runtime.
+- `SUPABASE_SERVICE_ROLE_KEY`: optional Supabase service-role secret used only by the Worker to persist assistant messages after session and conversation ownership are verified. Never put this key in browser code or Git.
 
 The runtime must be controlled by the VYDRALIS project. No third-party model provider is selected or called by this gateway.
 
@@ -65,7 +66,7 @@ Requires `Authorization: Bearer <Supabase access token>` and JSON:
 }
 ```
 
-Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. It then retrieves up to 12 recent messages from that same conversation, scoped to the same user and protected by Supabase RLS. The conversation context is sent oldest-first, with per-message and aggregate size limits. The gateway also loads up to 10 active memories for the authenticated user, ordered by importance and recency, capped at 1,200 characters per memory and 6,000 characters total. Both queries use the user access token and RLS. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned.
+Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. It then retrieves up to 12 recent messages from that same conversation, scoped to the same user and protected by Supabase RLS. The conversation context is sent oldest-first, with per-message and aggregate size limits. The gateway also loads up to 10 active memories for the authenticated user, ordered by importance and recency, capped at 1,200 characters per memory and 6,000 characters total. Both queries use the user access token and RLS. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned. When `SUPABASE_SERVICE_ROLE_KEY` is configured, the Worker stores the assistant response in the verified user's conversation. The response includes `historySaved: true` only when the insert succeeds. Without the secret, inference can return a reply but history is not saved (`historySaved: false`).
 
 ## Memory integration status
 
@@ -74,6 +75,6 @@ A separate `public.user_memories` table now stores user-owned long-term memory r
 ## Important current limitations
 
 - The inference runtime and model weights are not connected yet.
-- Assistant responses are not persisted to the conversation history yet.
+- Assistant history persistence is implemented in the Worker, but requires the `SUPABASE_SERVICE_ROLE_KEY` Worker secret and post-deployment verification.
 - Cloudflare deployment of the latest Worker source has not been confirmed.
 - A future persistence path must preserve user ownership and must not expose service-role credentials to the browser.

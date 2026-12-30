@@ -60,7 +60,8 @@ export default {
 
     if (url.pathname === "/api/me" && request.method === "GET") {
       const authorization = request.headers.get("authorization");
-      if (!authorization?.startsWith("Bearer ")) {
+      const token = authorization?.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+      if (!token) {
         return json(request, env, { error: "Authentication required" }, 401);
       }
       if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
@@ -69,10 +70,19 @@ export default {
 
       try {
         const response = await fetch(new URL("/auth/v1/user", env.SUPABASE_URL), {
-          headers: { apikey: env.SUPABASE_ANON_KEY, authorization },
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            authorization: `Bearer ${token}`,
+          },
         });
-        if (!response.ok) {
+        if (response.status === 400 || response.status === 401) {
           return json(request, env, { error: "Invalid or expired session" }, 401);
+        }
+        if (response.status === 429) {
+          return json(request, env, { error: "Authentication service is rate limited" }, 503);
+        }
+        if (!response.ok) {
+          return json(request, env, { error: "Authentication service unavailable" }, 502);
         }
         const user = await response.json() as {
           id: string;

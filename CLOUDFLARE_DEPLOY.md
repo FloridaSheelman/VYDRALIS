@@ -17,7 +17,7 @@ The repository includes `.github/workflows/deploy-cloudflare.yml`. It is intenti
    - `CLOUDFLARE_API_TOKEN`: an API token with permission to edit Workers Scripts for the target account.
    - `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID.
 3. Open **Actions → Deploy Cloudflare Worker → Run workflow**.
-4. Wait for the workflow to complete, then open the deployed `workers.dev` URL and check `/api/brain/status`.
+4. The workflow runs TypeScript, frontend, Brain gateway, database-schema and Python runtime tests before deployment. Wait for it to complete, then open the deployed `workers.dev` URL and check `/api/brain/status`.
 
 ## Worker secrets
 

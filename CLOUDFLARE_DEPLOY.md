@@ -27,7 +27,7 @@ Set these server-side secrets in the Cloudflare Worker settings. Never add them 
 - `BRAIN_RUNTIME_URL`: HTTPS URL of the private inference runtime, normally exposed through an authenticated Cloudflare Tunnel.
 - `BRAIN_RUNTIME_TOKEN`: the shared random token protecting the private runtime.
 
-The public `SUPABASE_URL` and `SUPABASE_ANON_KEY` are already configured as Worker vars in `wrangler.toml`. The browser may use the publishable key; it must never receive the service-role key.
+The public `SUPABASE_URL`, `SUPABASE_ANON_KEY` and exact `PUBLIC_SITE_URL` are already configured as Worker vars in `wrangler.toml`. The browser may use the publishable key; it must never receive the service-role key.
 
 ## Private inference runtime
 

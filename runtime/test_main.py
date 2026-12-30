@@ -100,3 +100,10 @@ def test_health_requires_successful_model_generation(monkeypatch):
     response = client.get("/health", headers=headers)
     assert response.status_code == 200
     assert response.json()["generationVerified"] is True
+
+
+def test_runtime_does_not_expose_api_docs():
+    client = TestClient(app)
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    assert client.get("/openapi.json").status_code == 404

@@ -40,6 +40,6 @@ assert.match(app, /VYDRALIS_LANGUAGE/, "App must use the shared language runtime
 assert.match(languageRuntime, /navigator\.languages/, "Language runtime must detect browser language preferences");
 assert.match(languageRuntime, /documentElement\.dir/, "Language runtime must set document text direction");
 assert.match(languageRuntime, /localStorage\.setItem\("vydralis_lang"/, "Language choice must persist");
-assert.match(languageRuntime, /"en".*"ru".*"tg"/s, "Initial supported locales must include English, Russian and Tajik");
+assert.match(languageRuntime, /en:.*ru:.*tg:/s, "Initial supported locales must include English, Russian and Tajik");
 
 console.log("Frontend foundation checks passed.");

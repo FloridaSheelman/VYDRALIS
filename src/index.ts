@@ -385,7 +385,7 @@ export default {
           activeKeysUrl.searchParams.set("select", "memory_key");
           activeKeysUrl.searchParams.set("user_id", `eq.${user.id}`);
           activeKeysUrl.searchParams.set("is_active", "eq.true");
-          activeKeysUrl.searchParams.set("limit", "200");
+          activeKeysUrl.searchParams.set("limit", "1000");
           const activeKeysResponse = await fetch(activeKeysUrl, {
             headers: {
               apikey: env.SUPABASE_ANON_KEY,
@@ -405,7 +405,7 @@ export default {
             pendingUrl.searchParams.set("select", "memory_key");
             pendingUrl.searchParams.set("user_id", `eq.${user.id}`);
             pendingUrl.searchParams.set("status", "eq.pending");
-            pendingUrl.searchParams.set("limit", "100");
+            pendingUrl.searchParams.set("limit", "1000");
             const pendingController = new AbortController();
             const pendingTimeout = setTimeout(() => pendingController.abort(), 2000);
             let pendingResponse: Response;

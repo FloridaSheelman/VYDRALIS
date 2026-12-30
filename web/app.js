@@ -217,7 +217,8 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     currentConversation=id;
     const rows=await wsApi("/rest/v1/messages?select=id,role,content,created_at&conversation_id=eq."+encodeURIComponent(id)+"&order=created_at.asc&limit=200");
     $("wsMessages").innerHTML=rows.length?rows.map(m=>'<div class="workspace-message '+(m.role==="user"?"mine":"")+'">'+escapeHtml(m.content)+'<small>'+(m.role==="user"?"YOU":"VYDRALIS")+'</small></div>').join(""):'<div class="workspace-empty">Your conversation is ready.<br>Send your first message below.</div>';
-    if(!$("wsBrainNotice")){const notice=document.createElement("div");notice.id="wsBrainNotice";notice.className="workspace-notice";notice.textContent="VYDRALIS BRAIN is not connected yet. Your messages are saved, but AI replies are not available in this build."; $("wsMessages").parentElement.insertBefore(notice,$("wsComposer"));}
+    if(!$("wsBrainNotice")){const notice=document.createElement("div");notice.id="wsBrainNotice";notice.className="workspace-notice";notice.textContent="Checking VYDRALIS BRAIN status…"; $("wsMessages").parentElement.insertBefore(notice,$("wsComposer"));}
+    refreshBrainNotice();
     $("wsMessages").scrollTop=$("wsMessages").scrollHeight;
     await loadWsThreads();
   }
@@ -238,13 +239,44 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
   $("wsClose").addEventListener("click",closeDashboard);
   $("wsNew").addEventListener("click",()=>createWsConversation().catch(e=>showToast(e.message,true)));
   workspace.querySelectorAll("[data-wpane]").forEach(b=>b.addEventListener("click",()=>wsPane(b.dataset.wpane)));
+  async function refreshBrainNotice(){
+    const notice=$("wsBrainNotice");
+    if(!notice||!cfg.API_URL)return;
+    try{
+      const response=await fetch(cfg.API_URL.replace(/\\/$/,"")+"/api/brain/status",{cache:"no-store"});
+      const status=await response.json().catch(()=>({}));
+      notice.textContent=status.runtimeConfigured
+        ? "Private VYDRALIS inference runtime is configured. Replies are temporary until conversation persistence is enabled."
+        : "VYDRALIS BRAIN is not connected yet. Your messages are saved; AI replies are unavailable until the private inference runtime is connected.";
+    }catch{
+      notice.textContent="VYDRALIS BRAIN status is unavailable. Your messages can still be saved.";
+    }
+  }
+  async function requestBrainReply(message){
+    if(!cfg.API_URL)throw new Error("VYDRALIS API is not configured.");
+    const response=await fetch(cfg.API_URL.replace(/\\/$/,"")+"/api/brain/chat",{
+      method:"POST",
+      headers:{"content-type":"application/json","authorization":"Bearer "+session.access_token},
+      body:JSON.stringify({message,conversationId:currentConversation})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"VYDRALIS BRAIN could not respond.");
+    const bubble=document.createElement("div");
+    bubble.className="workspace-message";
+    bubble.textContent=String(result.reply||"");
+    const label=document.createElement("small");
+    label.textContent="VYDRALIS";
+    bubble.appendChild(label);
+    $("wsMessages").appendChild(bubble);
+    $("wsMessages").scrollTop=$("wsMessages").scrollHeight;
+  }
   $("wsComposer").addEventListener("submit",async e=>{
     e.preventDefault();const content=$("wsInput").value.trim();if(!content)return;
     const sendButton=$("wsComposer").querySelector("button");sendButton.disabled=true;sendButton.textContent="…";
     try{if(!currentConversation)await createWsConversation();
       await wsApi("/rest/v1/messages",{method:"POST",headers:{"prefer":"return=minimal"},body:JSON.stringify({conversation_id:currentConversation,user_id:session.user.id,role:"user",content})});
       await wsApi("/rest/v1/conversations?id=eq."+encodeURIComponent(currentConversation),{method:"PATCH",headers:{"prefer":"return=minimal"},body:JSON.stringify({title:content.slice(0,48),updated_at:new Date().toISOString()})});
-      $("wsInput").value="";await openWsConversation(currentConversation);
+      $("wsInput").value="";await openWsConversation(currentConversation);try{await requestBrainReply(content);}catch(brainError){showToast("Message saved. "+brainError.message,true);}
     }catch(err){showToast(err.message,true);}finally{sendButton.disabled=false;sendButton.textContent="↑";$("wsInput").focus();}
   });
   $("wsProfileForm").addEventListener("submit",async e=>{

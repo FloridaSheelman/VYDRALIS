@@ -55,6 +55,9 @@ jobs:
           python -m compileall -q runtime
           pytest -q runtime/test_main.py
 
+      - name: Validate Cloudflare Worker bundle
+        run: npx --yes wrangler@4 deploy --dry-run
+
       - name: Validate private Brain Docker Compose configuration
         run: docker compose --env-file runtime/.env.example -f runtime/compose.yaml config > /dev/null
 

@@ -6,7 +6,7 @@ This is a self-hostable inference adapter. It runs a local GGUF model through th
 
 - Authenticated `GET /health` for the Worker health probe.
 - Authenticated `POST /v1/generate` matching `docs/BRAIN_RUNTIME.md`.
-- Task-based private model routing for chat, code and translation; unconfigured task routes fail closed, and public/external model-provider hosts are rejected.
+- Task-based private model routing for chat, code, translation and planning; unconfigured task routes fail closed, and public/external model-provider hosts are rejected.
 - Local model inference through an internal Docker network.
 - Prompt assembly from conversation history and the user's saved memories.
 - Consent-gated, structured memory suggestions. Suggestions are returned to the Worker and remain pending until the user approves them.
@@ -15,11 +15,11 @@ This is a self-hostable inference adapter. It runs a local GGUF model through th
 ## Private model routes
 
 - Chat uses `LLAMA_CHAT_URL`, falling back to `LLAMA_CPP_URL` (the bundled `llama` service).
-- Optional code and translation services can be attached to the same private Docker network and configured with `LLAMA_CODE_URL` and `LLAMA_TRANSLATE_URL`.
+- Optional code, translation and planning services can be attached to the same private Docker network and configured with `LLAMA_CODE_URL` and `LLAMA_TRANSLATE_URL` and `LLAMA_PLAN_URL`.
 - `PRIVATE_MODEL_HOSTS` is an explicit hostname allowlist. The router rejects HTTPS/public hosts and does not fall back to hosted providers.
 - Model display identifiers can be set with `LLAMA_MODEL_NAME_CHAT`, `LLAMA_MODEL_NAME_CODE` and `LLAMA_MODEL_NAME_TRANSLATE`.
 
-Only the chat model is included in the starter Compose stack. Code and translation routes return HTTP 503 until their private local model services are provisioned.
+Only the chat model is included in the starter Compose stack. Code, translation and planning routes return HTTP 503 until their private local model services are provisioned.
 
 ## Deployment options
 

@@ -13,7 +13,7 @@
   const openAuth = (next) => { setMode(next); $("authModal").classList.remove("hidden"); document.body.classList.add("modal-open"); $("authMessage").textContent=""; };
   const closeAuth = () => { $("authModal").classList.add("hidden"); document.body.classList.remove("modal-open"); };
   const setMode = (next) => { mode=next; const signup=mode==="signup"; $("authTitle").textContent=signup?"Create your account":"Welcome back"; $("authSubtitle").textContent=signup?"Start your VYDRALIS journey.":"Sign in to your VYDRALIS workspace."; $("nameLabel").classList.toggle("hidden",!signup); $("password").autocomplete=signup?"new-password":"current-password"; $("password").placeholder=signup?"At least 8 characters":"Your password"; $("authSubmit").innerHTML=signup?'Create account <span>↗</span>':'Sign in <span>↗</span>'; $("tabSignup").classList.toggle("active",signup); $("tabLogin").classList.toggle("active",!signup); };
-  const setUser = (user) => { session=user; $("loginTop").classList.toggle("hidden",!!user); $("signupTop").classList.toggle("hidden",!!user); $("heroStart").classList.toggle("hidden",!!user); $("ctaSignup").classList.toggle("hidden",!!user); $("userAvatar").classList.toggle("hidden",!user); $("userAvatar").textContent=(user?.email||"U").slice(0,1).toUpperCase(); if(user) $("userAvatar").title=user.email||"Account"; };
+  const setUser = (user) => { session = user && user.access_token ? user : user ? {...JSON.parse(localStorage.getItem("vydralis_session")||"{}"),user} : null; const account = session?.user || user; $("loginTop").classList.toggle("hidden",!!account); $("signupTop").classList.toggle("hidden",!!account); $("heroStart").classList.toggle("hidden",!!account); $("ctaSignup").classList.toggle("hidden",!!account); $("userAvatar").classList.toggle("hidden",!account); $("userAvatar").textContent=(account?.email||"U").slice(0,1).toUpperCase(); if(account) $("userAvatar").title=account.email||"Account"; if(account) showDashboard(); else closeDashboard(); };
   const language = $("language");
   const applyLanguage = (lang) => { const d=dict[lang]||dict.en; document.documentElement.lang=lang; document.querySelectorAll("[data-i18n]").forEach(el=>{if(d[el.dataset.i18n])el.innerHTML=d[el.dataset.i18n];}); localStorage.setItem("vydralis_lang",lang); };
   language.value=localStorage.getItem("vydralis_lang")||"en"; applyLanguage(language.value); language.addEventListener("change",()=>applyLanguage(language.value));
@@ -25,4 +25,74 @@
   const saved=localStorage.getItem("vydralis_session"); if(saved&&configured){try{const s=JSON.parse(saved);api("/auth/v1/user",{headers:{authorization:"Bearer "+s.access_token}}).then(user=>setUser({...s,user})).catch(()=>{localStorage.removeItem("vydralis_session");setUser(null);});}catch{localStorage.removeItem("vydralis_session");}}
   if(!configured){const note=document.createElement("div");note.className="config-note";note.textContent="Preview mode · account services are awaiting Supabase configuration";document.body.appendChild(note);}
   if(cfg.API_URL&&!cfg.API_URL.includes("YOUR-WORKER"))fetch(cfg.API_URL.replace(/\/$/,"")+"/health").then(r=>r.json()).then(data=>{if(data.status!=="ok")throw Error("API offline");}).catch(()=>showToast("API service is not reachable yet.",true));
+
+  // Authenticated workspace: profile and private conversations are backed by RLS-protected tables.
+  const workspaceStyle = document.createElement("style");
+  workspaceStyle.textContent = '.workspace-layer{position:fixed;inset:0;z-index:8;background:#080b16;color:#f4f5ff;display:grid;grid-template-columns:245px 1fr;font-family:var(--font)}.workspace-side{background:#0d1222;border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column}.workspace-side .brand{margin:0 0 30px}.workspace-side button{width:100%;padding:12px;text-align:left;border:0;border-radius:8px;background:none;color:#aab4ce;font:600 11px var(--font);cursor:pointer}.workspace-side button:hover,.workspace-side button.active{background:#202846;color:white}.workspace-side .new-conversation{background:linear-gradient(110deg,#9b8cff,#6b78e8);color:#090b18;margin-bottom:25px}.workspace-account{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;color:#8f9ab5;font-size:10px;overflow-wrap:anywhere}.workspace-content{min-width:0;display:flex;flex-direction:column}.workspace-head{height:78px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 4%}.workspace-head h2{font:600 20px var(--display);margin:5px 0}.workspace-body{padding:22px 3%;min-height:0;flex:1;overflow:auto}.workspace-chat{height:100%;min-height:420px;display:grid;grid-template-columns:230px 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}.workspace-threads{background:#0d1324;border-right:1px solid var(--line);padding:17px 12px;overflow:auto}.workspace-threads button{display:block;width:100%;padding:11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;border-radius:7px;background:none;color:#aeb8d0;font:11px var(--font)}.workspace-threads button.active{background:#242b4a;color:white}.workspace-conversation{min-width:0;display:flex;flex-direction:column;background:#090e1c}.workspace-messages{flex:1;overflow:auto;padding:24px 6%;display:flex;flex-direction:column;gap:12px}.workspace-message{max-width:78%;padding:12px 14px;border-radius:10px;background:#171f35;color:#e9edff;font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.workspace-message.mine{align-self:flex-end;background:#282b4b;border:1px solid #9b8cff40}.workspace-message small{display:block;margin-top:5px;color:#8b96b4;font-size:8px}.workspace-composer{margin:0 4% 20px;display:grid;grid-template-columns:1fr 42px;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px}.workspace-composer textarea{background:none;border:0;outline:0;color:white;resize:vertical;min-height:35px;font:12px var(--font)}.workspace-composer button{border:0;border-radius:7px;background:#9b8cff;color:#090b18;font-size:19px}.workspace-composer small{grid-column:1/3;color:#8590aa;font-size:9px}.workspace-empty{margin:auto;text-align:center;padding:25px;color:#a8b1c8;font-size:12px;line-height:1.8}.workspace-profile{max-width:600px;background:#11182a;border:1px solid var(--line);border-radius:12px;padding:25px}.workspace-profile label{display:block;margin:16px 0;color:#cbd2e8;font-size:11px}.workspace-profile input,.workspace-profile select{display:block;width:100%;margin-top:7px;padding:12px;background:#090f20;border:1px solid var(--line);border-radius:8px;color:white}.workspace-profile .btn{margin-top:8px}.workspace-close{border:1px solid var(--line)!important;width:auto!important;padding:9px 12px!important;text-align:center!important}.workspace-status{color:#8b96b4;font-size:9px}.workspace-toast{font-size:11px;color:#83e0d5;min-height:18px;margin-top:12px}@media(max-width:700px){.workspace-layer{grid-template-columns:62px 1fr}.workspace-side{padding:16px 7px}.workspace-side .brand{font-size:0;justify-content:center}.workspace-side .brand-mark{margin:0}.workspace-side button{font-size:0;text-align:center;padding:13px 4px}.workspace-side button:before{content:"◈";font-size:15px}.workspace-side .new-conversation{font-size:0}.workspace-side .new-conversation:before{content:"＋";font-size:18px}.workspace-account{font-size:0}.workspace-chat{grid-template-columns:1fr}.workspace-threads{display:none}.workspace-message{max-width:95%}.workspace-head{padding:0 14px}.workspace-body{padding:10px}}';
+  document.head.appendChild(workspaceStyle);
+  const workspace = document.createElement("div");
+  workspace.id = "workspaceLayer";
+  workspace.className = "workspace-layer hidden";
+  workspace.innerHTML = '<aside class="workspace-side"><div class="brand"><span class="brand-mark">V</span><span>VYDRALIS</span></div><button class="new-conversation" id="wsNew">＋ New conversation</button><button class="active" data-wpane="chat">◈ &nbsp; Chat</button><button data-wpane="modules">▦ &nbsp; Modules</button><button data-wpane="profile">◎ &nbsp; Profile</button><div class="workspace-account" id="wsAccount"></div><button id="wsSignOut">↪ &nbsp; Sign out</button></aside><div class="workspace-content"><header class="workspace-head"><div><div class="eyebrow">PERSONAL WORKSPACE</div><h2 id="wsTitle">Chat</h2></div><button class="workspace-close" id="wsClose">Close workspace ×</button></header><div class="workspace-body"><section id="wsChatPane"><div class="workspace-chat"><div class="workspace-threads"><div class="eyebrow">RECENT CONVERSATIONS</div><div id="wsThreads"></div></div><div class="workspace-conversation"><div class="workspace-messages" id="wsMessages"><div class="workspace-empty">Your private workspace is ready.<br>Create a conversation to begin.</div></div><form class="workspace-composer" id="wsComposer"><textarea id="wsInput" rows="1" placeholder="Write a message…" required></textarea><button type="submit">↑</button><small>Saved to your account. The VYDRALIS Brain is not connected yet, so no AI response is simulated.</small></form></div></div></section><section id="wsModulesPane" class="hidden"><div class="module-grid"><article class="module-card featured"><h3>FOUNDATION</h3><p>Authentication, profile and private conversation storage.</p><span class="status status-live">ACTIVE</span></article><article class="module-card"><h3>VYDRALIS BRAIN</h3><p>Reasoning and model orchestration.</p><span class="status">IN DEVELOPMENT</span></article><article class="module-card"><h3>MEMORY</h3><p>Personal context and long-term recall.</p><span class="status">PLANNED</span></article><article class="module-card"><h3>LANGUAGE</h3><p>Multilingual experience.</p><span class="status">PLANNED</span></article></div></section><section id="wsProfilePane" class="hidden"><div class="workspace-profile"><div class="eyebrow">ACCOUNT SETTINGS</div><h2 id="wsEmail"></h2><form id="wsProfileForm"><label>Display name<input id="wsName" type="text" placeholder="Your name"></label><label>Preferred language<select id="wsLanguage"><option value="en">English</option><option value="ru">Русский</option><option value="tg">Тоҷикӣ</option><option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option></select></label><button class="btn btn-primary">Save profile</button><div class="workspace-toast" id="wsProfileMsg"></div></form></div></section></div></div>';
+  document.body.appendChild(workspace);
+  let currentConversation = null;
+  const wsApi = async (path, options={}) => {
+    if(!session?.access_token) throw new Error("Your session has expired. Please sign in again.");
+    const result = await fetch(cfg.SUPABASE_URL+path,{...options,headers:{"content-type":"application/json","apikey":cfg.SUPABASE_ANON_KEY,"authorization":"Bearer "+session.access_token,...(options.headers||{})}});
+    const data = await result.json().catch(()=>[]);
+    if(!result.ok) throw new Error(data.message||data.error_description||data.error||"Database request failed.");
+    return data;
+  };
+  const wsToast = (text) => { $("wsProfileMsg").textContent=text; };
+  const wsPane = (name) => { ["chat","modules","profile"].forEach(n=>$("ws"+n[0].toUpperCase()+n.slice(1)+"Pane").classList.toggle("hidden",n!==name)); $("wsTitle").textContent=name[0].toUpperCase()+name.slice(1); workspace.querySelectorAll("[data-wpane]").forEach(b=>b.classList.toggle("active",b.dataset.wpane===name)); };
+  async function loadWsProfile(){
+    const uid=session?.user?.id;if(!uid)return;
+    const rows=await wsApi("/rest/v1/user_profiles?select=display_name,preferred_language&id=eq."+encodeURIComponent(uid));
+    if(rows[0]){$("wsName").value=rows[0].display_name||"";$("wsLanguage").value=rows[0].preferred_language||"en";}
+  }
+  async function loadWsThreads(){
+    const rows=await wsApi("/rest/v1/conversations?select=id,title,updated_at&order=updated_at.desc&limit=50");
+    $("wsThreads").innerHTML=rows.length?rows.map(c=>'<button data-id="'+c.id+'" class="'+(c.id===currentConversation?"active":"")+'">'+escapeHtml(c.title||"New conversation")+'</button>').join(""):'<p class="workspace-status">No conversations yet.</p>';
+    $("wsThreads").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>openWsConversation(b.dataset.id)));
+  }
+  async function openWsConversation(id){
+    currentConversation=id;
+    const rows=await wsApi("/rest/v1/messages?select=id,role,content,created_at&conversation_id=eq."+encodeURIComponent(id)+"&order=created_at.asc&limit=200");
+    $("wsMessages").innerHTML=rows.map(m=>'<div class="workspace-message '+(m.role==="user"?"mine":"")+'">'+escapeHtml(m.content)+'<small>'+(m.role==="user"?"YOU":"VYDRALIS")+'</small></div>').join("")+'<div class="workspace-empty">VYDRALIS Brain is in development. Your messages are stored privately; AI replies are not generated yet.</div>';
+    $("wsMessages").scrollTop=$("wsMessages").scrollHeight;
+    await loadWsThreads();
+  }
+  async function createWsConversation(){
+    const uid=session?.user?.id;
+    const rows=await wsApi("/rest/v1/conversations",{method:"POST",headers:{"prefer":"return=representation"},body:JSON.stringify({user_id:uid,title:"New conversation"})});
+    if(!rows[0])throw new Error("Could not create conversation.");
+    currentConversation=rows[0].id;await loadWsThreads();await openWsConversation(currentConversation);
+  }
+  async function showDashboard(){
+    if(!session?.access_token)return;
+    workspace.classList.remove("hidden");$("wsAccount").textContent=session.user?.email||"Signed in";$("wsEmail").textContent=session.user?.email||"Account";
+    wsPane("chat");
+    try{await loadWsProfile();await loadWsThreads();}catch(err){showToast(err.message,true);}
+  }
+  function closeDashboard(){workspace.classList.add("hidden");currentConversation=null;}
+  $("userAvatar").addEventListener("click",()=>showDashboard());
+  $("wsClose").addEventListener("click",closeDashboard);
+  $("wsNew").addEventListener("click",()=>createWsConversation().catch(e=>showToast(e.message,true)));
+  workspace.querySelectorAll("[data-wpane]").forEach(b=>b.addEventListener("click",()=>wsPane(b.dataset.wpane)));
+  $("wsComposer").addEventListener("submit",async e=>{
+    e.preventDefault();const content=$("wsInput").value.trim();if(!content)return;
+    try{if(!currentConversation)await createWsConversation();$("wsInput").value="";
+      await wsApi("/rest/v1/messages",{method:"POST",headers:{"prefer":"return=minimal"},body:JSON.stringify({conversation_id:currentConversation,user_id:session.user.id,role:"user",content})});
+      await wsApi("/rest/v1/conversations?id=eq."+encodeURIComponent(currentConversation),{method:"PATCH",headers:{"prefer":"return=minimal"},body:JSON.stringify({title:content.slice(0,48),updated_at:new Date().toISOString()})});
+      await openWsConversation(currentConversation);
+    }catch(err){showToast(err.message,true);}
+  });
+  $("wsProfileForm").addEventListener("submit",async e=>{
+    e.preventDefault();try{await wsApi("/rest/v1/user_profiles?on_conflict=id",{method:"POST",headers:{"prefer":"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({id:session.user.id,display_name:$("wsName").value.trim(),preferred_language:$("wsLanguage").value,updated_at:new Date().toISOString()})});wsToast("Profile saved.");}catch(err){wsToast(err.message);}
+  });
+  $("wsSignOut").addEventListener("click",async()=>{
+    try{await api("/auth/v1/logout",{method:"POST",headers:{authorization:"Bearer "+session.access_token},body:"{}"});}catch{}
+    localStorage.removeItem("vydralis_session");setUser(null);showToast("Signed out.");
+  });
+
 })();

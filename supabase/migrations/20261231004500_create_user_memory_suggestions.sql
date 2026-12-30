@@ -16,6 +16,9 @@ create table if not exists public.user_memory_suggestions (
 
 create index if not exists user_memory_suggestions_owner_status_idx
   on public.user_memory_suggestions(user_id, status, created_at desc);
+create unique index if not exists user_memory_suggestions_pending_key_uidx
+  on public.user_memory_suggestions(user_id, memory_key)
+  where status = 'pending';
 create index if not exists user_memory_suggestions_conversation_id_idx
   on public.user_memory_suggestions(conversation_id);
 create index if not exists user_memory_suggestions_source_message_id_idx

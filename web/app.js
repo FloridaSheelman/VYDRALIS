@@ -361,7 +361,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     bubble.className="workspace-message";
     bubble.textContent=String(result.reply||"");
     const label=document.createElement("small");
-    label.textContent=result.historySaved===true?"VYDRALIS · saved":"VYDRALIS · not saved to history";
+    label.textContent=result.historySaved===true?"VYDRALIS · saved":"VYDRALIS · not saved to history";if(Number(result.memorySuggestionsPending)>0)label.textContent+=" · "+Number(result.memorySuggestionsPending)+" "+window.VYDRALIS_WORKSPACE_I18N.get("memorySuggestionPending",language.value);
     bubble.appendChild(label);
     $("wsMessages").appendChild(bubble);
     $("wsMessages").scrollTop=$("wsMessages").scrollHeight;

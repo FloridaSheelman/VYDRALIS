@@ -214,5 +214,6 @@ def test_generate_uses_qwen_reasoning_settings_and_returns_only_final_content(mo
     assert captured["body"]["top_k"] == 20
     assert captured["body"]["min_p"] == 0.0
     assert captured["body"]["reasoning_format"] == "deepseek"
+    assert captured["body"]["chat_template_kwargs"] == {"enable_thinking": True}
     assert "reasoning_content" not in response.json()
     assert brain_runtime.generation_verified is True

@@ -47,6 +47,11 @@ def test_memory_suggestions_are_validated_and_capped():
     }]
 
 
+def test_malformed_suggestion_category_is_ignored():
+    raw = '{"output":"Hi","memory_suggestions":[{"memory_key":"bad","content":"bad","category":[],"importance":3}]}'
+    assert parse_generation(raw, True) == {"output": "Hi", "memory_suggestions": []}
+
+
 def test_non_json_model_output_remains_plain_text():
     assert parse_generation("Just a normal answer.", True) == {
         "output": "Just a normal answer.",

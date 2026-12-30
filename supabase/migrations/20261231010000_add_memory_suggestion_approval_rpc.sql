@@ -2,7 +2,7 @@ create or replace function public.approve_user_memory_suggestion(suggestion_id u
 returns uuid
 language plpgsql
 security invoker
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   proposal public.user_memory_suggestions%rowtype;

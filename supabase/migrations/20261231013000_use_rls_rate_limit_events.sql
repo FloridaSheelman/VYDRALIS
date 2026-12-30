@@ -48,6 +48,7 @@ drop trigger if exists enforce_brain_request_rate_limit on public.brain_request_
 create trigger enforce_brain_request_rate_limit
 before insert on public.brain_request_events
 for each row execute function public.enforce_brain_request_rate_limit();
+revoke all on function public.enforce_brain_request_rate_limit() from public, anon, authenticated;
 
 -- Retire the earlier RPC implementation. It remains inert; no rows or tables are deleted.
 revoke all on function public.consume_brain_request() from authenticated;

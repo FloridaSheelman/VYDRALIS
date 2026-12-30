@@ -25,7 +25,27 @@
   $("modalClose").addEventListener("click",closeAuth); $("authModal").addEventListener("click",e=>{if(e.target===$("authModal"))closeAuth();}); document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAuth();});
   // Sign-out is handled inside the authenticated workspace; avatar opens it.
   $("authForm").addEventListener("submit",async e=>{e.preventDefault(); const msg=$("authMessage"); msg.textContent=""; if(!configured){msg.textContent="Authentication is not connected yet. Supabase project settings must be configured before accounts can be created.";return;} const email=$("email").value.trim(),password=$("password").value; $("authSubmit").disabled=true; $("authSubmit").textContent="Please wait…"; try { if(mode==="signup"){const result=await api("/auth/v1/signup",{method:"POST",body:JSON.stringify({email,password,data:{display_name:$("displayName").value.trim()}})}); if(result.access_token){localStorage.setItem("vydralis_session",JSON.stringify(result));setUser(result.user||{email,access_token:result.access_token});closeAuth();showToast("Account created. Welcome to VYDRALIS.");if(pendingHomePrompt){await showDashboard();$("wsInput").value=pendingHomePrompt;pendingHomePrompt="";$("wsComposer").requestSubmit();}}else{msg.textContent="Registration received. Check your email to confirm your account, then sign in.";}}else{const result=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email,password})});localStorage.setItem("vydralis_session",JSON.stringify(result));setUser(result.user||{email,access_token:result.access_token});closeAuth();showToast("Signed in successfully.");if(pendingHomePrompt){await showDashboard();$("wsInput").value=pendingHomePrompt;pendingHomePrompt="";$("wsComposer").requestSubmit();}}}catch(err){msg.textContent=err.message;}finally{$("authSubmit").disabled=false;setMode(mode);} });
-  const saved=localStorage.getItem("vydralis_session"); if(saved&&configured){try{const s=JSON.parse(saved);api("/auth/v1/user",{headers:{authorization:"Bearer "+s.access_token}}).then(user=>setUser({...s,user})).catch(()=>{localStorage.removeItem("vydralis_session");setUser(null);});}catch{localStorage.removeItem("vydralis_session");}}
+  async function restoreSession(){
+    const saved=localStorage.getItem("vydralis_session");
+    if(!saved||!configured)return;
+    let stored;
+    try{stored=JSON.parse(saved);}catch{localStorage.removeItem("vydralis_session");return;}
+    if(!stored?.access_token){localStorage.removeItem("vydralis_session");return;}
+    try{
+      let response=await fetch(cfg.SUPABASE_URL+"/auth/v1/user",{headers:{apikey:cfg.SUPABASE_ANON_KEY,authorization:"Bearer "+stored.access_token}});
+      if(response.ok){const user=await response.json();setUser({...stored,user});return;}
+      if(response.status===401&&stored.refresh_token){
+        const refreshed=await fetch(cfg.SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{"content-type":"application/json",apikey:cfg.SUPABASE_ANON_KEY},body:JSON.stringify({refresh_token:stored.refresh_token})});
+        if(refreshed.ok){const next=await refreshed.json();localStorage.setItem("vydralis_session",JSON.stringify(next));setUser(next);return;}
+        if(refreshed.status===400||refreshed.status===401){localStorage.removeItem("vydralis_session");setUser(null);return;}
+      }
+      if(response.status===400||response.status===401){localStorage.removeItem("vydralis_session");setUser(null);return;}
+      showToast("Could not verify your session. Your saved session was kept; try again shortly.",true);
+    }catch{
+      showToast("Network unavailable. Your saved session was kept.",true);
+    }
+  }
+  restoreSession();
   if(!configured){const note=document.createElement("div");note.className="config-note";note.textContent="Preview mode · account services are awaiting Supabase configuration";document.body.appendChild(note);}
   if(cfg.API_URL&&!cfg.API_URL.includes("YOUR-WORKER"))fetch(cfg.API_URL.replace(/\/$/,"")+"/health").then(r=>r.json()).then(data=>{if(data.status!=="ok")throw Error("API offline");}).catch(()=>showToast("API service is not reachable yet.",true));
 

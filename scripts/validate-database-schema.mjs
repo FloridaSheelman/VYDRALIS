@@ -9,7 +9,8 @@ const migrations = [
   "20261231010000_add_memory_suggestion_approval_rpc.sql",
   "20261231013000_use_rls_rate_limit_events.sql",
   "20261231020000_add_full_text_memory_retrieval.sql",
-  "20261231021000_prune_brain_request_events.sql"
+  "20261231021000_prune_brain_request_events.sql",
+  "20261231022000_add_case_insensitive_memory_key_indexes.sql"
 ];
 const migrationContents = await Promise.all(migrations.map(name =>
   readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")
@@ -29,6 +30,8 @@ assert.match(schema, /brain_rate_limit_exceeded/);
 assert.match(schema, /pg_advisory_xact_lock/);
 assert.match(schema, /prune_brain_request_events/);
 assert.match(migrationContents[6], /prune_brain_request_events/);
+assert.match(migrationContents[7], /user_memories_user_memory_key_ci_uidx/);
+assert.match(migrationContents[7], /user_memory_suggestions_pending_key_ci_uidx/);
 assert.match(schema, /user_memories_search_vector_idx/);
 assert.match(schema, /user_memory_suggestions_pending_key_uidx/);
 assert.match(schema, /user_memories_user_memory_key_ci_uidx/);

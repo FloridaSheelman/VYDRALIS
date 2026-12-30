@@ -49,7 +49,7 @@ Only the chat model is included in the starter Compose stack. Code, translation 
    mv ./models/Qwen3-0.6B-Q4_0.gguf ./models/model.gguf
    ```
 
-   The upstream Qwen3 model card states support for 100+ languages and dialects, but that is not a VYDRALIS quality guarantee; the included smoke test checks only ten languages and broader language quality must be benchmarked after deployment. This is an open-weight starter model, not a proprietary VYDRALIS-trained model. See https://huggingface.co/Qwen/Qwen3-0.6B. Inference runs locally in your runtime container; the model host is used only to download the weights. Model weights are deliberately not committed to Git.
+   The upstream Qwen3 model card states support for 100+ languages and dialects, but that is not a VYDRALIS quality guarantee; the included smoke test checks fifteen languages and broader language quality must be benchmarked after deployment. This is an open-weight starter model, not a proprietary VYDRALIS-trained model. See https://huggingface.co/Qwen/Qwen3-0.6B. Inference runs locally in your runtime container; the model host is used only to download the weights. Model weights are deliberately not committed to Git.
 3. Start the stack:
 
    ```sh

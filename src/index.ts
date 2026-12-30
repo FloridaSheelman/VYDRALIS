@@ -67,7 +67,10 @@ export default {
         service: "VYDRALIS BRAIN",
         status: configured ? "runtime_configured" : "runtime_not_configured",
         runtimeConfigured: configured,
+        runtimeState: configured ? "configured_not_health_checked" : "not_configured",
         responseGenerationAvailable: false,
+        routingPolicy: "private_runtime_only",
+        externalProvidersAllowed: false,
         historyPersistenceConfigured: Boolean(env.SUPABASE_SERVICE_ROLE_KEY),
         note: configured
           ? "Private inference runtime is configured; end-to-end verification is still required."
@@ -237,6 +240,12 @@ export default {
             authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`,
           },
           body: JSON.stringify({
+            task: "chat",
+            routing: {
+              policy: "private_runtime_only",
+              requested_capability: "conversation",
+              external_providers_allowed: false,
+            },
             input: message,
             messages: contextMessages,
             memories,

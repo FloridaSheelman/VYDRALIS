@@ -78,7 +78,7 @@ Only the chat model is included in the starter Compose stack. Code, translation 
 7. Run the multilingual local smoke test with `BRAIN_RUNTIME_TOKEN` set in your shell:
 
    ```sh
-   BRAIN_RUNTIME_TOKEN="$BRAIN_RUNTIME_TOKEN" python verify_runtime.py
+   sudo docker compose --env-file .env -f compose.yaml exec runtime python verify_runtime.py
    ```
 
    It sends short English, Russian, Tajik, Spanish, French, German, Brazilian Portuguese, Simplified Chinese, Turkish, Indonesian, Japanese, Korean, Hindi, Italian and Dutch prompts, checks non-empty model output, and confirms the generation-verified health response. Then verify `GET /api/brain/status` and send an authenticated chat request through the Worker.

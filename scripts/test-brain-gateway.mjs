@@ -75,7 +75,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname === "/rest/v1/user_memories") {
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     assert.equal(url.searchParams.get("is_active"), "eq.true");
-    assert.ok(["10", "200"].includes(url.searchParams.get("limit")));
+    assert.ok(["10", "1000"].includes(url.searchParams.get("limit")));
     return new Response(JSON.stringify([
       { memory_key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
       { memory_key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },

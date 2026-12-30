@@ -210,6 +210,28 @@ export default {
         return json(request, env, { error: "VYDRALIS Brain inference runtime is not connected yet" }, 503);
       }
 
+      // Atomic per-user quota: at most 20 Brain requests in a rolling one-minute window.
+      try {
+        const rateLimit = await fetch(new URL("/rest/v1/rpc/consume_brain_request", env.SUPABASE_URL), {
+          method: "POST",
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+          },
+          body: "{}",
+        });
+        if (!rateLimit.ok) {
+          return json(request, env, { error: "Could not verify Brain request quota" }, 503);
+        }
+        const allowed = await rateLimit.json() as unknown;
+        if (allowed !== true) {
+          return json(request, env, { error: "Brain request limit reached. Try again in one minute." }, 429);
+        }
+      } catch {
+        return json(request, env, { error: "Could not verify Brain request quota" }, 503);
+      }
+
       // Load a small ranked set of this user's active long-term memories.
       // The user's access token keeps Supabase RLS in force; no service key is used.
       let memories: Array<{ key: string; category: string; content: string; importance: number }> = [];

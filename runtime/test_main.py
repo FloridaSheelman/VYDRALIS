@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 import main as brain_runtime
 from main import app, GenerateRequest, build_messages, parse_generation
+from model_router import model_endpoint, model_name
 
 
 def payload(**overrides):
@@ -107,3 +108,33 @@ def test_runtime_does_not_expose_api_docs():
     assert client.get("/docs").status_code == 404
     assert client.get("/redoc").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+def test_model_router_uses_private_chat_default(monkeypatch):
+    monkeypatch.delenv("LLAMA_CHAT_URL", raising=False)
+    monkeypatch.setenv("LLAMA_CPP_URL", "http://llama:8080")
+    assert model_endpoint("chat") == "http://llama:8080"
+    assert model_name("chat") == "vydralis-chat-local"
+
+
+def test_model_router_fails_closed_for_unconfigured_code_route(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.delenv("LLAMA_CODE_URL", raising=False)
+    with pytest.raises(HTTPException) as error:
+        model_endpoint("code")
+    assert error.value.status_code == 503
+
+
+def test_model_router_rejects_external_model_providers(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("LLAMA_CODE_URL", "https://api.openai.com/v1")
+    with pytest.raises(HTTPException) as error:
+        model_endpoint("code")
+    assert error.value.status_code == 500
+
+
+def test_model_router_accepts_allowlisted_local_code_service(monkeypatch):
+    monkeypatch.setenv("LLAMA_CODE_URL", "http://llama-code:8080")
+    assert model_endpoint("code") == "http://llama-code:8080"

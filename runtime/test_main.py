@@ -3,7 +3,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from main import app, GenerateRequest, build_messages, parse_generation
+from runtime.main import app, GenerateRequest, build_messages, parse_generation
 
 
 def payload(**overrides):

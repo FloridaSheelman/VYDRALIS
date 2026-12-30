@@ -33,6 +33,22 @@ services:
     networks:
       - brain-private
 
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set the Cloudflare Tunnel token}
+    depends_on:
+      - runtime
+    profiles:
+      - tunnel
+    restart: unless-stopped
+    networks:
+      - brain-private
+      - tunnel-egress
+
 networks:
   brain-private:
     internal: true
+  tunnel-egress:
+    driver: bridge

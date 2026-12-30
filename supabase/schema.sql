@@ -35,6 +35,23 @@ create index if not exists messages_conversation_created_idx
 create index if not exists messages_user_id_idx
   on public.messages(user_id);
 
+create table if not exists public.user_memories (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  memory_key text not null check (char_length(memory_key) between 1 and 120),
+  content text not null check (char_length(content) between 1 and 4000),
+  category text not null default 'fact'
+    check (category in ('profile','preference','goal','project','fact','instruction')),
+  importance smallint not null default 3 check (importance between 1 and 5),
+  source text not null default 'user' check (source in ('user','conversation','import')),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, memory_key)
+);
+create index if not exists user_memories_user_active_updated_idx
+  on public.user_memories(user_id, is_active, updated_at desc);
+
 create table if not exists public.user_memory_settings (
   user_id uuid primary key references auth.users(id) on delete cascade,
   auto_suggestions_enabled boolean not null default false,
@@ -81,6 +98,21 @@ create policy user_memory_suggestions_update_own on public.user_memory_suggestio
   with check ((select auth.uid()) = user_id);
 grant select, update on public.user_memory_suggestions to authenticated;
 revoke all on public.user_memory_suggestions from anon;
+
+alter table public.user_memories enable row level security;
+drop policy if exists user_memories_select_own on public.user_memories;
+create policy user_memories_select_own on public.user_memories
+  for select to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists user_memories_insert_own on public.user_memories;
+create policy user_memories_insert_own on public.user_memories
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+drop policy if exists user_memories_update_own on public.user_memories;
+create policy user_memories_update_own on public.user_memories
+  for update to authenticated using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+drop policy if exists user_memories_delete_own on public.user_memories;
+create policy user_memories_delete_own on public.user_memories
+  for delete to authenticated using ((select auth.uid()) = user_id);
 
 alter table public.user_profiles enable row level security;
 alter table public.conversations enable row level security;
@@ -144,6 +176,9 @@ create policy messages_delete_user_owned on public.messages
   );
 
 grant select, insert, update on public.user_profiles to authenticated;
+grant select, insert, update, delete on public.user_memories to authenticated;
+grant select, insert, update on public.user_memory_settings to authenticated;
+grant select, update on public.user_memory_suggestions to authenticated;
 grant select, insert, update, delete on public.conversations to authenticated;
 grant select, insert, delete on public.messages to authenticated;
 revoke all on public.user_profiles, public.conversations, public.messages from anon;
@@ -160,6 +195,45 @@ begin
   return new;
 end;
 $$;
+
+create or replace function public.approve_user_memory_suggestion(suggestion_id uuid)
+returns uuid
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $
+declare
+  proposal public.user_memory_suggestions%rowtype;
+  saved_memory_id uuid;
+begin
+  select * into proposal
+  from public.user_memory_suggestions
+  where id = suggestion_id
+    and user_id = auth.uid()
+    and status = 'pending'
+  for update;
+
+  if not found then
+    raise exception 'Memory suggestion not found or already reviewed';
+  end if;
+
+  insert into public.user_memories (
+    user_id, memory_key, content, category, importance, source, is_active
+  ) values (
+    auth.uid(), proposal.memory_key, proposal.content, proposal.category,
+    proposal.importance, 'conversation', true
+  )
+  returning id into saved_memory_id;
+
+  update public.user_memory_suggestions
+  set status = 'approved', reviewed_at = now()
+  where id = proposal.id and user_id = auth.uid();
+
+  return saved_memory_id;
+end;
+$;
+revoke all on function public.approve_user_memory_suggestion(uuid) from public, anon;
+grant execute on function public.approve_user_memory_suggestion(uuid) to authenticated;
 
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 drop trigger if exists on_auth_user_created on auth.users;

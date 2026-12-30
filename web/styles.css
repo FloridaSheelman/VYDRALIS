@@ -5,3 +5,32 @@ body{background:#080a10}body:before{background-image:radial-gradient(ellipse at 
 .topbar{background:rgba(8,10,16,.9);border-color:var(--line)}.brand-mark{border-color:#b99a5c;color:#f1d69e;background:linear-gradient(145deg,rgba(214,179,106,.2),rgba(142,216,200,.04));box-shadow:0 0 26px rgba(214,179,106,.1)}.brand-dot{color:var(--cyan)}.eyebrow{color:var(--violet)}.hero h1 em,.roadmap-inner h2 em{background:linear-gradient(100deg,#e9cc8e 10%,#8ed8c8 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .btn-primary{background:linear-gradient(115deg,#e2c27d,#b18b4c);color:#15120b;box-shadow:0 8px 26px rgba(177,139,76,.17)}.btn-primary:hover{box-shadow:0 10px 32px rgba(177,139,76,.3)}.ticker{background:rgba(17,22,31,.65)}.ticker i,.text-link span{color:var(--violet)}.proof-icon,.module-icon{color:#e6cb91;background:rgba(214,179,106,.1)}.module-card{background:linear-gradient(145deg,rgba(23,30,41,.94),rgba(12,17,25,.98));border-color:var(--line);border-radius:15px}.module-card.featured{background:linear-gradient(145deg,rgba(70,57,34,.38),rgba(14,23,29,.97));border-color:rgba(214,179,106,.34)}.module-card:hover{border-color:rgba(214,179,106,.4)}.status-live{color:var(--cyan);border-color:rgba(142,216,200,.28)}.roadmap-section{background:radial-gradient(ellipse at 15% 50%,rgba(126,101,55,.12),transparent 45%),rgba(13,19,27,.72)}.roadmap-item>span{color:var(--violet)}.auth-modal{background:linear-gradient(145deg,#19212b,#0d121a);border-color:rgba(214,179,106,.22)}.auth-tab.active{background:#29302e;color:#f1d69e}.auth-modal input{background:#0a1018}.auth-modal input:focus{border-color:rgba(214,179,106,.65)}.toast{background:#18231f;border-color:rgba(142,216,200,.3)}
 @media(max-width:700px){.topbar{padding:0 14px}.hero{padding-top:65px}.hero-visual{margin-top:0}}
+
+
+/* Grok-inspired VYDRALIS home */
+.grok-home{min-height:calc(100dvh - 76px);display:grid;place-items:center;padding:48px 20px 80px;background:#000}
+.grok-welcome{width:min(100%,780px);display:flex;align-items:center;flex-direction:column;text-align:center;margin:auto}
+.grok-symbol{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid #4b4945;background:#1d1c1a;color:#f0efec;font:600 25px var(--display);margin-bottom:22px}
+.grok-kicker{font:600 9px var(--display);letter-spacing:.2em;color:#96938d}
+.grok-welcome h1{font:500 clamp(32px,5vw,48px)/1.15 var(--display);letter-spacing:-.045em;color:#f1f0ed;margin:18px 0 10px}
+.grok-welcome>p{font-size:14px;color:#8d8b86;margin:0 0 32px}
+.grok-home-composer{width:100%;border:1px solid #45433f;border-radius:23px;background:#1e1d1b;padding:17px 17px 12px;text-align:left;box-shadow:0 18px 65px #0008;transition:border-color .2s}
+.grok-home-composer:focus-within{border-color:#77736c}
+.grok-home-composer textarea{width:100%;min-height:58px;max-height:160px;resize:vertical;background:transparent;border:0;outline:0;color:#f2f0ec;font:15px/1.6 var(--font);padding:3px 3px 12px}
+.grok-home-composer textarea::placeholder{color:#85817b}
+.grok-composer-tools{display:flex;align-items:center;gap:12px}
+.grok-tool,.grok-send{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.grok-tool{border:1px solid #4a4843;background:transparent;color:#d8d5ce;font-size:21px}
+.grok-send{margin-left:auto;border:0;background:#e8e6e1;color:#171614;font-size:22px;font-weight:600}
+.grok-home-hint{font-size:10px;color:#85817b}
+.grok-suggestions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:22px}
+.grok-suggestions button{border:1px solid #393834;background:#151513;color:#c6c3bc;border-radius:20px;padding:10px 14px;font:500 11px var(--font);cursor:pointer;transition:.2s}
+.grok-suggestions button:hover{background:#242320;border-color:#68645c;color:white}
+.grok-suggestions span{margin-right:7px;color:#d0cec7}
+.grok-status{margin-top:38px;color:#77746e;font-size:9px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.grok-status i{width:6px;height:6px;border-radius:50%;background:#8caa94}
+.topbar{height:64px;background:#000;border-bottom:1px solid #252421;padding:0 22px}
+.topbar .brand{font-size:14px;letter-spacing:.1em}.topbar .brand-mark{border-radius:50%;background:#1e1d1b;border-color:#4a4843;color:#f0efec;box-shadow:none;width:32px;height:32px}
+.topnav{display:none}.top-actions .btn-primary{background:#e8e6e1;color:#171614;box-shadow:none}.top-actions .btn-ghost{border-color:#393834;color:#c8c5be}.top-actions select{background:#171614;border-color:#393834;color:#ddd}
+body:before,.ambient,footer{display:none!important}
+@media(max-width:600px){.grok-home{min-height:calc(100dvh - 64px);padding:28px 17px 65px}.grok-welcome h1{font-size:34px}.grok-welcome>p{font-size:12px}.grok-home-composer{border-radius:19px;padding:13px}.grok-home-hint{font-size:9px}.grok-suggestions{gap:8px}.grok-suggestions button{font-size:10px;padding:9px 11px}.topbar{padding:0 13px}.top-actions{gap:6px}}

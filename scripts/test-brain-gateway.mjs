@@ -11,6 +11,7 @@ let mode = "owned";
 let runtimeCalls = 0;
 let persistedMessages = 0;
 let runtimeHealthStatus = 200;
+let runtimeGenerationVerified = true;
 let memoryConsent = false;
 let savedSuggestions = 0;
 let rateLimitAllowed = true;
@@ -73,7 +74,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === "/health") {
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
-    return new Response(JSON.stringify({ status: runtimeHealthStatus === 200 ? "ok" : "unavailable" }), { status: runtimeHealthStatus });
+    return new Response(JSON.stringify({ status: runtimeHealthStatus === 200 ? "ok" : "unavailable", generationVerified: runtimeGenerationVerified }), { status: runtimeHealthStatus });
   }
   if (url.pathname === "/v1/generate") {
     runtimeCalls++;
@@ -153,9 +154,16 @@ try {
   assert.equal(healthyBody.runtimeConfigured, true);
   assert.equal(healthyBody.runtimeHealthy, true);
   assert.equal(healthyBody.runtimeState, "healthy");
-  assert.equal(healthyBody.status, "runtime_healthy_generation_unverified");
-  assert.equal(healthyBody.responseGenerationAvailable, false);
-  assert.equal(healthyBody.generationVerified, false);
+  assert.equal(healthyBody.status, "runtime_healthy");
+  assert.equal(healthyBody.responseGenerationAvailable, true);
+  assert.equal(healthyBody.generationVerified, true);
+
+  runtimeGenerationVerified = false;
+  const unverifiedStatus = await worker.fetch(new Request("https://vydralis.test/api/brain/status"), configuredEnv);
+  const unverifiedBody = await unverifiedStatus.json();
+  assert.equal(unverifiedBody.runtimeHealthy, false);
+  assert.equal(unverifiedBody.responseGenerationAvailable, false);
+  runtimeGenerationVerified = true;
 
   runtimeHealthStatus = 503;
   const unhealthyStatus = await worker.fetch(new Request("https://vydralis.test/api/brain/status"), configuredEnv);

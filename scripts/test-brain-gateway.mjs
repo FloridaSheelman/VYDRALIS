@@ -10,6 +10,7 @@ const originalFetch = globalThis.fetch;
 let mode = "owned";
 let runtimeCalls = 0;
 let persistedMessages = 0;
+let runtimeHealthStatus = 200;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
   if (url.pathname === "/auth/v1/user") {
@@ -53,7 +54,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === "/health") {
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
-    return new Response(JSON.stringify({ status: "ok" }), { status: 200 });
+    return new Response(JSON.stringify({ status: runtimeHealthStatus === 200 ? "ok" : "unavailable" }), { status: runtimeHealthStatus });
   }
   if (url.pathname === "/v1/generate") {
     runtimeCalls++;
@@ -133,6 +134,15 @@ try {
   assert.equal(healthyBody.runtimeHealthy, true);
   assert.equal(healthyBody.runtimeState, "healthy");
   assert.equal(healthyBody.responseGenerationAvailable, true);
+
+  runtimeHealthStatus = 503;
+  const unhealthyStatus = await worker.fetch(new Request("https://vydralis.test/api/brain/status"), configuredEnv);
+  const unhealthyBody = await unhealthyStatus.json();
+  assert.equal(unhealthyBody.runtimeConfigured, true);
+  assert.equal(unhealthyBody.runtimeHealthy, false);
+  assert.equal(unhealthyBody.runtimeState, "unhealthy");
+  assert.equal(unhealthyBody.responseGenerationAvailable, false);
+  runtimeHealthStatus = 200;
 
   const generated = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
     method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },

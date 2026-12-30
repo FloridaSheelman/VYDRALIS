@@ -11,6 +11,41 @@ from pydantic import BaseModel, Field, ConfigDict
 
 from model_router import model_endpoint, model_name
 
+RESPONSE_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "vydralis_brain_response",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "output": {"type": "string", "minLength": 1, "maxLength": 24000},
+                "memory_suggestions": {
+                    "type": "array",
+                    "minItems": 0,
+                    "maxItems": 3,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "memory_key": {"type": "string", "minLength": 1, "maxLength": 120},
+                            "content": {"type": "string", "minLength": 1, "maxLength": 4000},
+                            "category": {
+                                "type": "string",
+                                "enum": ["profile", "preference", "goal", "project", "fact", "instruction"],
+                            },
+                            "importance": {"type": "integer", "minimum": 1, "maximum": 5},
+                        },
+                        "required": ["memory_key", "content", "category", "importance"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["output", "memory_suggestions"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 app = FastAPI(title="VYDRALIS Private Brain Runtime", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
 ALLOWED_CATEGORIES = {"profile", "preference", "goal", "project", "fact", "instruction"}
 generation_verified = False
@@ -170,7 +205,7 @@ async def generate(
         "reasoning_format": "deepseek",
         "chat_template_kwargs": {"enable_thinking": True},
         "max_tokens": 1536,
-        "response_format": {"type": "json_object"},
+        "response_format": RESPONSE_FORMAT,
     }
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(22.0, connect=3.0)) as client:

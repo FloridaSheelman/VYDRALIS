@@ -3,6 +3,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
+import runtime.main as brain_runtime
 from runtime.main import app, GenerateRequest, build_messages, parse_generation
 
 
@@ -64,3 +65,33 @@ def test_runtime_rejects_requests_without_bearer_token(monkeypatch):
     client = TestClient(app)
     response = client.get("/health")
     assert response.status_code == 401
+
+def test_health_requires_successful_model_generation(monkeypatch):
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, traceback):
+            return False
+
+        async def get(self, url):
+            return FakeResponse()
+
+    monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", "b" * 64)
+    monkeypatch.setattr(brain_runtime.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(brain_runtime, "generation_verified", False)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer " + "b" * 64}
+    assert client.get("/health", headers=headers).status_code == 503
+
+    monkeypatch.setattr(brain_runtime, "generation_verified", True)
+    response = client.get("/health", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["generationVerified"] is True

@@ -23,6 +23,8 @@ CASES = [
     ("hi-IN", "निजी AI सहायक क्या करता है, इसे एक छोटे वाक्य में समझाएँ।", "हिंदी में उत्तर दें।"),
     ("it-IT", "Spiega in una breve frase cosa fa un assistente IA privato.", "Rispondi in italiano."),
     ("nl-NL", "Leg in één korte zin uit wat een privé-AI-assistent doet.", "Antwoord in het Nederlands."),
+    ("ar-SA", "اشرح في جملة قصيرة ما الذي يفعله المساعد الذكي الخاص.", "أجب باللغة العربية."),
+    ("he-IL", "הסבר במשפט קצר מה עושה עוזר AI פרטי.", "ענה בעברית."),
 ]
 
 

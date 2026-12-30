@@ -43,7 +43,7 @@ Not complete:
 ## Stage 4 — LANGUAGE — 🟡 Incomplete
 
 Implemented:
-- 15 complete landing-page and workspace UI dictionaries: English, Russian, Tajik, Spanish, French, German, Brazilian Portuguese, Simplified Chinese, Turkish, Indonesian, Japanese, Korean, Hindi, Italian and Dutch.
+- 17 complete landing-page and workspace UI dictionaries: English, Russian, Tajik, Spanish, French, German, Brazilian Portuguese, Simplified Chinese, Turkish, Indonesian, Japanese, Korean, Hindi, Italian and Dutch.
 - Browser detection, saved profile preference and region-aware locale formatting.
 - Date, number, currency and relative-time formatting.
 - Brain response-language hint.
@@ -52,7 +52,7 @@ Implemented:
 
 Not complete:
 - 100+ translated UI languages are not available yet.
-- Arabic and other RTL UI layouts are not enabled.
+- Arabic and Hebrew RTL UI layouts are enabled; other RTL locales are not yet enabled.
 - The model's advertised 100+ language capability has not been verified in VYDRALIS because the inference host is not deployed.
 - Some less-common API errors and generated conversation labels remain English.
 

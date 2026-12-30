@@ -65,7 +65,7 @@ The runtime should return UTF-8 JSON and complete within 25 seconds. The Worker 
 
 ### `GET /api/brain/status`
 
-Checks whether runtime settings are present and, when configured, probes the private runtime's HTTPS `/health` endpoint with a 3-second timeout. It does not disclose the runtime URL, token, model weights, or private configuration. A healthy probe is necessary but not sufficient: an authenticated end-to-end generation test must also pass.
+Checks whether runtime settings are present and, when configured, probes the private runtime's HTTPS `/health` endpoint with a 3-second timeout. The self-hosted adapter returns healthy only after one real inference request has succeeded. It does not disclose the runtime URL, token, model weights, or private configuration.
 
 ### `POST /api/brain/chat`
 

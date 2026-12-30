@@ -17,7 +17,8 @@ These are the only locales currently backed by complete landing-page and workspa
 - Normalizes regional tags such as `ru-RU` and `tg-TJ` to their base locale.
 - Falls back to English for unsupported or malformed locale tags.
 - Sets both `<html lang>` and `<html dir>`.
-- Persists explicit selection in `localStorage`.
+- Persists explicit selection in `localStorage` and the authenticated user profile.
+- Passes the saved profile locale to the private Brain runtime as a response-language hint.
 - Emits `vydralis:language-change` with the resolved locale and direction.
 - Exposes `Intl`-based date, number, currency, and relative-time formatters. Formatting accepts any valid BCP 47 locale supported by the browser runtime (for example `es-ES`, `ar-EG`, `zh-CN`, and `hi-IN`), even when the UI translation pack is not enabled.
 
@@ -32,4 +33,4 @@ These are the only locales currently backed by complete landing-page and workspa
 2. Translate workspace, authentication, profile, memory and error states.
 3. Add plural rules and integrate locale-aware date, number, currency and relative-time formatters throughout all workspace screens.
 4. Add reviewed translations for additional languages, including RTL layout tests.
-5. Persist the selected locale to the authenticated user profile and synchronize across devices.
+5. Add synchronization and conflict handling for locale changes across multiple signed-in devices.

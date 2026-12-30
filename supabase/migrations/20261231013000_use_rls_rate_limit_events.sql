@@ -13,7 +13,9 @@ create policy brain_request_events_select_own on public.brain_request_events
 drop policy if exists brain_request_events_insert_own on public.brain_request_events;
 create policy brain_request_events_insert_own on public.brain_request_events
   for insert to authenticated with check ((select auth.uid()) = user_id);
-grant select, insert on public.brain_request_events to authenticated;
+grant select on public.brain_request_events to authenticated;
+revoke insert on public.brain_request_events from authenticated;
+grant insert (user_id) on public.brain_request_events to authenticated;
 revoke update, delete, truncate, references, trigger on public.brain_request_events from authenticated;
 revoke all on public.brain_request_events from anon;
 

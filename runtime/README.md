@@ -7,6 +7,7 @@ This is a self-hostable inference adapter. It runs a local GGUF model through th
 - Authenticated `GET /health` for the Worker health probe.
 - Authenticated `POST /v1/generate` matching `docs/BRAIN_RUNTIME.md`.
 - Task-based private model routing for chat, code, translation and planning; unconfigured task routes fail closed, and public/external model-provider hosts are rejected.
+- Qwen3 thinking mode is explicitly enabled; llama.cpp separates internal reasoning metadata from final content, and only the final structured answer is returned to the Worker.
 - Local model inference through an internal Docker network.
 - Prompt assembly from conversation history and the user's saved memories.
 - Consent-gated, structured memory suggestions. Suggestions are returned to the Worker and remain pending until the user approves them.

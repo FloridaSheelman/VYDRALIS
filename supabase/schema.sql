@@ -57,6 +57,8 @@ alter table public.user_memories
   generated always as (
     to_tsvector('simple', coalesce(memory_key, '') || ' ' || coalesce(content, ''))
   ) stored;
+create unique index if not exists user_memories_user_memory_key_ci_uidx
+  on public.user_memories(user_id, lower(memory_key));
 create index if not exists user_memories_search_vector_idx
   on public.user_memories using gin(search_vector);
 
@@ -98,6 +100,9 @@ create index if not exists user_memory_suggestions_owner_status_idx
   on public.user_memory_suggestions(user_id, status, created_at desc);
 create unique index if not exists user_memory_suggestions_pending_key_uidx
   on public.user_memory_suggestions(user_id, memory_key)
+  where status = 'pending';
+create unique index if not exists user_memory_suggestions_pending_key_ci_uidx
+  on public.user_memory_suggestions(user_id, lower(memory_key))
   where status = 'pending';
 create index if not exists user_memory_suggestions_conversation_id_idx
   on public.user_memory_suggestions(conversation_id);

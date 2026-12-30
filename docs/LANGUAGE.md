@@ -11,7 +11,7 @@ The first implementation establishes a deterministic locale runtime for the web 
 - Spanish (`es`)
 - French (`fr`)
 - German (`de`)
-- Portuguese (`pt`)
+- Brazilian Portuguese (`pt`)
 - Simplified Chinese (`zh`)
 - Turkish (`tr`)
 - Indonesian (`id`)

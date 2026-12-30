@@ -3,8 +3,8 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-import runtime.main as brain_runtime
-from runtime.main import app, GenerateRequest, build_messages, parse_generation
+import main as brain_runtime
+from main import app, GenerateRequest, build_messages, parse_generation
 
 
 def payload(**overrides):

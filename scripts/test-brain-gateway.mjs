@@ -47,6 +47,9 @@ globalThis.fetch = async (input, init = {}) => {
       { role: "user", content: "Earlier question" },
     ]), { status: 200 });
   }
+  if (url.pathname === "/rest/v1/user_profiles") {
+    return new Response(JSON.stringify([{ preferred_language: "ru" }]), { status: 200 });
+  }
   if (url.pathname === "/rest/v1/user_memory_settings") {
     return new Response(JSON.stringify([{ auto_suggestions_enabled: memoryConsent }]), { status: 200 });
   }
@@ -87,6 +90,7 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(body.conversation_id, conversationId);
     assert.equal(body.task, "chat");
     assert.equal(body.memory_suggestions_enabled, memoryConsent);
+    assert.equal(body.preferred_language, "ru");
     assert.deepEqual(body.routing, {
       policy: "private_runtime_only",
       requested_capability: "conversation",

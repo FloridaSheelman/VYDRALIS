@@ -381,6 +381,23 @@ export default {
         if (memorySuggestionsEnabled && env.SUPABASE_SERVICE_ROLE_KEY && Array.isArray(result.memory_suggestions)) {
           const allowedCategories = new Set(["profile", "preference", "goal", "project", "fact", "instruction"]);
           const activeMemoryKeys = new Set(memories.map(item => item.key.toLowerCase()));
+          const activeKeysUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
+          activeKeysUrl.searchParams.set("select", "memory_key");
+          activeKeysUrl.searchParams.set("user_id", `eq.${user.id}`);
+          activeKeysUrl.searchParams.set("is_active", "eq.true");
+          activeKeysUrl.searchParams.set("limit", "200");
+          const activeKeysResponse = await fetch(activeKeysUrl, {
+            headers: {
+              apikey: env.SUPABASE_ANON_KEY,
+              authorization: `Bearer ${token}`,
+              accept: "application/json",
+            },
+          });
+          if (!activeKeysResponse.ok) throw new Error("Could not load active memory keys");
+          const activeKeyRows = await activeKeysResponse.json() as Array<{ memory_key?: unknown }>;
+          for (const row of activeKeyRows) {
+            if (typeof row.memory_key === "string") activeMemoryKeys.add(row.memory_key.toLowerCase());
+          }
           const pendingMemoryKeys = new Set<string>();
           const proposals: Array<Record<string, unknown>> = [];
           try {

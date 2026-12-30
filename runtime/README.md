@@ -1,0 +1,60 @@
+# VYDRALIS Private Brain Runtime
+
+This is a self-hostable inference adapter. It runs a local GGUF model through **llama.cpp** and exposes the exact private API expected by the Cloudflare Worker. It does not call OpenAI, Gemini, Grok, or another hosted model API.
+
+## What it provides
+
+- Authenticated `GET /health` for the Worker health probe.
+- Authenticated `POST /v1/generate` matching `docs/BRAIN_RUNTIME.md`.
+- Local model inference through an internal Docker network.
+- Prompt assembly from conversation history and the user's saved memories.
+- Consent-gated, structured memory suggestions. Suggestions are returned to the Worker and remain pending until the user approves them.
+- Request validation, timeouts, bounded context, and no access-log capture of message bodies.
+
+## Requirements
+
+- A Linux host with Docker Compose.
+- A GGUF model file that you are legally permitted to run.
+- For useful speed, a compatible GPU and llama.cpp GPU build. CPU mode is the default but can be slow.
+- A public HTTPS route from the Cloudflare Worker to this private service. Keep port 8000 bound to localhost and expose it through an authenticated Cloudflare Tunnel or another HTTPS reverse proxy. Do not expose the llama.cpp port.
+
+## Start
+
+1. Copy `.env.example` to `.env` and set a random token:
+
+   ```sh
+   openssl rand -hex 32
+   ```
+
+2. Put your GGUF model at `models/model.gguf`. Model weights are deliberately not committed to Git.
+3. Start the stack:
+
+   ```sh
+   docker compose --env-file .env -f compose.yaml up -d --build
+   ```
+
+4. Check the runtime locally:
+
+   ```sh
+   curl -H "Authorization: Bearer $BRAIN_RUNTIME_TOKEN" http://127.0.0.1:8000/health
+   ```
+
+5. Configure Cloudflare Worker secrets:
+   - `BRAIN_RUNTIME_URL`: the HTTPS origin exposed by your authenticated tunnel.
+   - `BRAIN_RUNTIME_TOKEN`: the same random token from `.env`.
+   - `SUPABASE_SERVICE_ROLE_KEY`: required if the Worker should persist assistant replies and pending memory suggestions.
+
+6. Verify `GET /api/brain/status`, then send an authenticated chat request and confirm a real model response. A health check alone does not mark generation as verified.
+
+## Tests
+
+From this directory:
+
+```sh
+python -m pip install -r requirements.txt
+pytest -q
+```
+
+## Important
+
+This adapter is not a trained proprietary VYDRALIS foundation model. It is the self-hosted runtime for an openly licensed model chosen and supplied by the project operator. Review the selected model's license, acceptable-use terms, memory quality, and hardware requirements before production use. No model file or inference host is included in the repository.

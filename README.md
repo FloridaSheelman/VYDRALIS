@@ -4,34 +4,42 @@ A multilingual AI platform foundation, developed in stages.
 
 ## Repository layout
 
-- `web/` — static mobile-first web experience for Cloudflare Pages.
-- `src/index.ts` — Cloudflare Worker API foundation.
+- `web/` — static, mobile-first frontend served by the Cloudflare Worker Assets binding.
+- `src/index.ts` — Cloudflare Worker API.
 - `supabase/schema.sql` — PostgreSQL schema and row-level security policies.
 
 ## Current foundation
 
-- Supabase Auth email/password integration.
-- Per-user profile and conversation storage.
-- Row-level security for private user data.
-- Cloudflare Worker health and authenticated profile endpoints.
+- Supabase Auth email/password registration and sign-in.
+- Per-user profile, conversation and user-message storage.
+- Row-level security policies isolating each user's records.
+- Cloudflare Worker deployment serving the website assets and API routes.
+- `GET /health` and authenticated `GET /api/me` endpoints.
 - Responsive English/Russian/Tajik landing page.
 
-The Brain/model runtime is not connected. The product does not fabricate AI responses.
+The VYDRALIS Brain/model runtime is not connected. The product does not fabricate AI responses.
 
-## Deploy the website
+## Live deployment
 
-See [web/README.md](web/README.md). Cloudflare Pages settings: production branch `main`, build output directory `web`, no build command required.
+The current Worker deployment is:
 
-## Deploy the Worker API
+`https://vydralis.yatimovumar516-cc1.workers.dev`
 
-The Worker is configured in `wrangler.toml`. Configure these values in Cloudflare Worker settings; do not commit secrets:
+GitHub repository: `FloridaSheelman/VYDRALIS`  
+Production branch: `main`
+
+A push to `main` triggers the connected Cloudflare build/deploy workflow.
+
+## Worker configuration
+
+The website and API are deployed together using `wrangler.toml`. Configure these Worker variables in Cloudflare:
 
 - `SUPABASE_URL` — Supabase project URL.
-- `SUPABASE_ANON_KEY` — Supabase publishable/anon key.
-- `PUBLIC_SITE_URL` — exact deployed Pages origin, e.g. `https://<project>.pages.dev`.
+- `SUPABASE_ANON_KEY` — Supabase publishable key (safe for client use; never use a service-role/secret key).
+- `PUBLIC_SITE_URL` — exact deployed origin: `https://vydralis.yatimovumar516-cc1.workers.dev`.
 
-The API currently exposes `GET /health` and authenticated `GET /api/me`. Its CORS policy only allows the exact configured site origin.
+The API's CORS policy only allows the exact configured site origin. The frontend currently communicates directly with Supabase Auth and PostgREST; the Worker `/api/me` endpoint is available for server-side session verification once its variables are configured.
 
 ## Security
 
-Never commit service-role keys, database passwords, JWT secrets, or other server secrets. Browser code may contain only the Supabase publishable key; database RLS is the access-control boundary.
+Never commit service-role keys, database passwords, JWT secrets, or other server secrets. Browser code may contain only the Supabase publishable key. Row-level security is the access-control boundary for user data.

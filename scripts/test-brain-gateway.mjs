@@ -133,7 +133,9 @@ try {
   assert.equal(healthyBody.runtimeConfigured, true);
   assert.equal(healthyBody.runtimeHealthy, true);
   assert.equal(healthyBody.runtimeState, "healthy");
-  assert.equal(healthyBody.responseGenerationAvailable, true);
+  assert.equal(healthyBody.status, "runtime_healthy_generation_unverified");
+  assert.equal(healthyBody.responseGenerationAvailable, false);
+  assert.equal(healthyBody.generationVerified, false);
 
   runtimeHealthStatus = 503;
   const unhealthyStatus = await worker.fetch(new Request("https://vydralis.test/api/brain/status"), configuredEnv);

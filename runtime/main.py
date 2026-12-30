@@ -32,7 +32,7 @@ class MemoryItem(BaseModel):
 
 class GenerateRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    task: Literal["chat", "code", "translate"]
+    task: Literal["chat", "code", "translate", "plan"]
     input: str = Field(min_length=1, max_length=8000)
     messages: list[ChatMessage] = Field(default_factory=list, max_length=12)
     memories: list[MemoryItem] = Field(default_factory=list, max_length=10)
@@ -85,6 +85,7 @@ def build_messages(payload: GenerateRequest) -> list[dict[str, str]]:
         "chat": "Answer the user directly and accurately.",
         "code": "Act as a careful software engineer. Provide secure, correct code and explain important trade-offs.",
         "translate": "Translate faithfully into the preferred response locale while preserving meaning and formatting.",
+        "plan": "Break the request into a concise ordered plan with dependencies, validation steps and risks. Do not claim to execute actions.",
     }[payload.task]
     system_prompt += "\nTask mode: " + task_instruction
     system_prompt += "\nPreferred response locale: " + (payload.preferred_language or "infer from the latest user message")

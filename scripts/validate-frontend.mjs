@@ -57,7 +57,7 @@ const i18nSandbox = { window: {} };
 vm.runInNewContext(workspaceI18n, i18nSandbox);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ru"), /Лимит запросов к Brain/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Could not verify memory suggestion consent", "tg"), /Розигӣ барои хотира/);
-for (const locale of ["ru", "tg"]) {
+for (const locale of ["ru", "tg", "es", "fr"]) {
   const missingKeys = Object.keys(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages.en)
     .filter(key => typeof i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key] !== "string"
       || !i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key].trim());
@@ -69,6 +69,14 @@ assert.match(workspaceI18n, /memoryArchived/, "Memory state messages must be loc
 assert.match(workspaceI18n, /brainUnhealthy/, "Unhealthy Brain state must be localized");
 assert.match(app, /status\.runtimeHealthy/, "Brain notice must distinguish configured from healthy runtime");
 assert.match(app, /preferred_language/, "Brain gateway must forward the saved user locale");
+const landingStart = app.indexOf("const dict = ");
+const landingEnd = app.indexOf(";\\n  let mode", landingStart);
+assert.ok(landingStart >= 0 && landingEnd > landingStart, "Landing locale dictionary must be present");
+const landingDict = vm.runInNewContext("(" + app.slice(landingStart + "const dict = ".length, landingEnd) + ")");
+for (const locale of ["ru", "tg", "es", "fr"]) {
+  const missingLandingKeys = Object.keys(landingDict.en).filter(key => !landingDict[locale]?.[key]);
+  assert.deepEqual(missingLandingKeys, [], `Landing locale ${locale} must not have missing translation keys`);
+}
 assert.match(workspaceI18n, /restore:/, "Memory archive actions must be localized");
 
 const languageRuntime = await readFile(new URL("../web/language-runtime.js", import.meta.url), "utf8");
@@ -100,6 +108,8 @@ assert.ok(localeApi.formatCurrency(12.5, "USD", "en").includes("$"));
 assert.ok(localeApi.formatRelativeTime(-1, "day", "en").length > 0);
 assert.equal(localeApi.localeTag("es-ES"), "es-ES");
 assert.equal(localeApi.localeTag("ar-EG"), "ar-EG");
+assert.equal(localeApi.localeTag("es-ES"), "es-ES");
+assert.equal(localeApi.localeTag("fr-FR"), "fr-FR");
 assert.ok(localeApi.formatDate("2026-12-31", {}, "zh-CN").length > 0);
 assert.ok(localeApi.formatNumber(12345.6, {}, "hi-IN").length > 0);
 

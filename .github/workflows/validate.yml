@@ -35,6 +35,9 @@ jobs:
       - name: Run frontend security and escaping tests
         run: npm run test:frontend
 
+      - name: Test Brain gateway authentication and routing
+        run: npm run test:brain
+
       - name: Verify required frontend files
         run: |
           test -s web/index.html

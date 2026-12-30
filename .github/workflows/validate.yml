@@ -41,6 +41,9 @@ jobs:
       - name: Test Brain gateway authentication and routing
         run: npm run test:brain
 
+      - name: Validate database schema and migrations
+        run: npm run test:db
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

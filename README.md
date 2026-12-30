@@ -14,7 +14,7 @@ A multilingual AI platform foundation, developed in stages.
 - Per-user profile, conversation and user-message storage.
 - Row-level security policies isolating each user's records.
 - Cloudflare Worker deployment serving the website assets and API routes.
-- `GET /health` and authenticated `GET /api/me` endpoints.
+- `GET /health`, authenticated `GET /api/me`, `GET /api/brain/status`, and authenticated `POST /api/brain/chat` endpoints.
 - Responsive English/Russian/Tajik landing page.
 
 The VYDRALIS Brain/model runtime is not connected. The product does not fabricate AI responses.
@@ -43,3 +43,7 @@ The API's CORS policy only allows the exact configured site origin. The frontend
 ## Security
 
 Never commit service-role keys, database passwords, JWT secrets, or other server secrets. Browser code may contain only the Supabase publishable key. Row-level security is the access-control boundary for user data.
+
+## VYDRALIS Brain
+
+The private inference gateway contract, request validation, session verification, and conversation ownership checks are documented in [`docs/BRAIN_RUNTIME.md`](docs/BRAIN_RUNTIME.md). Configure `BRAIN_RUNTIME_URL` and `BRAIN_RUNTIME_TOKEN` as Cloudflare Worker settings only after a project-controlled inference runtime exists. Do not put these values in the browser or repository.

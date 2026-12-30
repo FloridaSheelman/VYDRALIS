@@ -49,7 +49,7 @@ const workspaceI18n = await readFile(new URL("../web/workspace-i18n.js", import.
 assert.ok(html.includes("./workspace-i18n.js"), "Workspace localization must load before app.js");
 assert.match(app, /VYDRALIS_WORKSPACE_I18N/, "App must call the workspace localization runtime");
 assert.match(app, /formatDate\(m\.created_at/, "Conversation timestamps must use the locale formatter");
-assert.ok(["<option value=\"es\">Español</option>","<option value=\"fr\">Français</option>","<option value=\"de\">Deutsch</option>","<option value=\"pt\">Português</option>","<option value=\"zh\">简体中文</option>","<option value=\"tr\">Türkçe</option>","<option value=\"id\">Bahasa Indonesia</option>"].every(option => app.includes(option)) && !app.includes('<option value="ar">'), "Profile must offer only translated locales");
+assert.ok(["<option value=\"es\">Español</option>","<option value=\"fr\">Français</option>","<option value=\"de\">Deutsch</option>","<option value=\"pt\">Português (Brasil)</option>","<option value=\"zh\">简体中文</option>","<option value=\"tr\">Türkçe</option>","<option value=\"id\">Bahasa Indonesia</option>"].every(option => app.includes(option)) && !app.includes('<option value="ar">'), "Profile must offer only translated locales");
 for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);
 assert.ok(["es", "fr", "de", "pt", "zh", "tr", "id", "tr", "id"].every(locale => workspaceI18n.includes('"' + locale + '":{')), "All added workspace locale dictionaries must be present");
 assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be localized");
@@ -109,6 +109,9 @@ assert.equal(localeApi.normalize("es-MX"), "es");
 assert.equal(localeApi.normalize("fr-CA"), "fr");
 assert.equal(localeApi.normalize("de-DE"), "de");
 assert.equal(localeApi.normalize("pt-BR"), "pt");
+assert.equal(localeApi.normalize("pt-PT"), null);
+assert.equal(localeApi.normalize("zh-Hans"), "zh");
+assert.equal(localeApi.normalize("zh-TW"), null);
 assert.equal(localeApi.normalize("zh-CN"), "zh");
 assert.equal(localeApi.normalize("tr-TR"), "tr");
 assert.equal(localeApi.normalize("id-ID"), "id");

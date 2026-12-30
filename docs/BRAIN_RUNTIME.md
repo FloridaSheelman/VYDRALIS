@@ -89,6 +89,8 @@ A separate `public.user_memories` table now stores user-owned long-term memory r
 
 The repository now contains `runtime/`, a FastAPI adapter with a private task router for chat, code and translation. It runs local GGUF models through llama.cpp, validates the private bearer token, forwards conversation and memory context, and returns the documented `{ output, memory_suggestions }` contract. Unconfigured task routes fail closed and external model-provider hosts are rejected. It includes Docker Compose, an optional Cloudflare Tunnel sidecar, Python tests and a multilingual runtime smoke test for English, Russian, Tajik, Spanish, French, German, Portuguese, Simplified Chinese, Turkish and Indonesian. See `runtime/README.md` for setup. The starter model is an open-weight Qwen3 0.6B GGUF download; it is not a VYDRALIS-trained proprietary model.
 
+The Worker currently exposes chat. The internal router also defines `code` and `translate` tasks for future modules; they return HTTP 503 until separate private local model services are provisioned.
+
 ## Important current limitations
 
 - Memory suggestion generation is consent-gated and implemented in the gateway, but it only runs when the private runtime is connected and returns the documented structured `memory_suggestions` array. The user must approve each suggestion before it becomes a saved memory.

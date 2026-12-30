@@ -27,6 +27,11 @@ def test_build_messages_does_not_duplicate_latest_user_message():
     assert len(messages) == 2
 
 
+def test_preferred_locale_is_added_to_system_context():
+    messages = build_messages(payload(preferred_language="ru-RU"))
+    assert "Preferred response locale: ru-RU" in messages[0]["content"]
+
+
 def test_memory_suggestions_are_suppressed_without_consent():
     raw = '{"output":"Hi","memory_suggestions":[{"memory_key":"x","content":"y","category":"fact","importance":3}]}'
     assert parse_generation(raw, False) == {"output": "Hi", "memory_suggestions": []}

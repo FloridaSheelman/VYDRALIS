@@ -16,7 +16,7 @@ A multilingual AI platform foundation, developed in stages.
 - Row-level security policies isolating each user's records.
 - Cloudflare Worker deployment serving the website assets and API routes.
 - `GET /health`, authenticated `GET /api/me`, `GET /api/brain/status`, and authenticated `POST /api/brain/chat` endpoints.
-- Responsive landing page and workspace with 10 complete UI locales: English, Russian, Tajik, Spanish, French, German, Brazilian Portuguese, Simplified Chinese, Turkish and Indonesian.
+- Responsive landing page and workspace with 10 complete UI locales: English, Russian, Tajik, Spanish, French, German, Brazilian Portuguese, Simplified Chinese, Turkish, Indonesian, Japanese, Korean, Hindi, Italian and Dutch.
 - User-owned long-term memory, consent-gated suggestion review, deduplication and RLS-scoped full-text retrieval.
 - Brain gateway rate limit (20 requests/minute/user), private-runtime health verification and optional assistant-history persistence.
 

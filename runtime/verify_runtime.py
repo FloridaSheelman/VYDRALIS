@@ -13,6 +13,11 @@ CASES = [
     ("tg", "Бо як ҷумла фаҳмон, ки ёвари шахсии зеҳни сунъӣ чӣ кор мекунад.", "Ба забони тоҷикӣ ҷавоб деҳ."),
     ("es", "Explica en una frase breve qué hace un asistente de IA privado.", "Responde en español."),
     ("zh-CN", "用一句简短的话说明私人 AI 助手的作用。", "请用简体中文回答。"),
+    ("fr", "Explique en une phrase courte le rôle d'un assistant IA privé.", "Réponds en français."),
+    ("de", "Erkläre in einem kurzen Satz, was ein privater KI-Assistent macht.", "Antworte auf Deutsch."),
+    ("pt-BR", "Explique em uma frase curta o que faz um assistente de IA privado.", "Responda em português do Brasil."),
+    ("tr", "Özel bir yapay zekâ asistanının ne yaptığını tek kısa cümleyle açıkla.", "Türkçe yanıt ver."),
+    ("id", "Jelaskan dalam satu kalimat singkat fungsi asisten AI pribadi.", "Jawab dalam bahasa Indonesia."),
 ]
 
 

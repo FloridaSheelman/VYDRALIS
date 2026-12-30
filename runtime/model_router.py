@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import os
 from urllib.parse import urlparse
 
@@ -30,9 +31,17 @@ def model_endpoint(task: str) -> str:
         for host in os.getenv("PRIVATE_MODEL_HOSTS", ",".join(sorted(DEFAULT_PRIVATE_HOSTS))).split(",")
         if host.strip()
     }
-    if parsed.scheme != "http" or not parsed.hostname or parsed.hostname.lower() not in allowed_hosts:
+    hostname = parsed.hostname.lower() if parsed.hostname else ""
+    if parsed.scheme != "http" or not hostname or hostname not in allowed_hosts:
         raise HTTPException(status_code=500, detail="Model routes must target an allow-listed private HTTP host")
-    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+    private_host = hostname in DEFAULT_PRIVATE_HOSTS or hostname.endswith((".local", ".internal")) or "." not in hostname
+    try:
+        private_host = private_host or ipaddress.ip_address(hostname).is_private or ipaddress.ip_address(hostname).is_loopback
+    except ValueError:
+        pass
+    if not private_host:
+        raise HTTPException(status_code=500, detail="Public model-provider hosts are not permitted")
+    if parsed.path not in ("", "/") or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise HTTPException(status_code=500, detail="Model route URL contains unsupported components")
     return endpoint.rstrip("/")
 

@@ -111,7 +111,7 @@ def parse_generation(raw: str, suggestions_enabled: bool) -> dict:
             key, content = key.strip(), content.strip()
             if (
                 not key or len(key) > 120 or not content or len(content) > 4000
-                or category not in ALLOWED_CATEGORIES
+                or not isinstance(category, str) or category not in ALLOWED_CATEGORIES
                 or not isinstance(importance, int) or isinstance(importance, bool)
                 or importance < 1 or importance > 5
             ):

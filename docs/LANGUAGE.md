@@ -9,7 +9,7 @@ The first implementation establishes a deterministic locale runtime for the web 
 - Russian (`ru`)
 - Tajik (`tg`)
 
-These are the only locales currently backed by complete landing-page dictionaries. The runtime does not label an untranslated locale as supported.
+These are the only locales currently backed by complete landing-page and workspace dictionaries. The runtime does not label an untranslated locale as supported.
 
 ### Runtime behavior
 - Detects the first supported locale in the browser's `navigator.languages` preference list.
@@ -19,13 +19,13 @@ These are the only locales currently backed by complete landing-page dictionarie
 - Sets both `<html lang>` and `<html dir>`.
 - Persists explicit selection in `localStorage`.
 - Emits `vydralis:language-change` with the resolved locale and direction.
-- Exposes `Intl`-based date, number, currency, and relative-time formatters for the three enabled locales.
+- Exposes `Intl`-based date, number, currency, and relative-time formatters. Formatting accepts any valid BCP 47 locale supported by the browser runtime (for example `es-ES`, `ar-EG`, `zh-CN`, and `hi-IN`), even when the UI translation pack is not enabled.
 
 ### Current limits
 - The landing page, authentication modal, workspace navigation, module descriptions, memory form and archive actions, profile form, memory states and Brain availability notices now have English, Russian and Tajik UI strings. Some detailed API errors and generated conversation labels remain English.
 - Arabic and other right-to-left locales are not enabled until their dictionaries and layout checks exist.
 - No automatic machine translation is used; this avoids silently displaying unreliable translations.
-- The 100+ language target is a roadmap goal, not a current capability.
+- The UI translation target of 100+ languages is a roadmap goal, not a current capability. Locale-aware number/date formatting is broader because it delegates to the browser Intl implementation.
 
 ### Next implementation work
 1. Move all user-visible strings into locale dictionaries.

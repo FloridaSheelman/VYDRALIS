@@ -18,6 +18,11 @@ CASES = [
     ("pt-BR", "Explique em uma frase curta o que faz um assistente de IA privado.", "Responda em português do Brasil."),
     ("tr", "Özel bir yapay zekâ asistanının ne yaptığını tek kısa cümleyle açıkla.", "Türkçe yanıt ver."),
     ("id", "Jelaskan dalam satu kalimat singkat fungsi asisten AI pribadi.", "Jawab dalam bahasa Indonesia."),
+    ("ja-JP", "プライベートAIアシスタントの役割を短い一文で説明してください。", "日本語で答えてください。"),
+    ("ko-KR", "개인 AI 비서가 하는 일을 짧은 한 문장으로 설명하세요.", "한국어로 답변하세요."),
+    ("hi-IN", "निजी AI सहायक क्या करता है, इसे एक छोटे वाक्य में समझाएँ।", "हिंदी में उत्तर दें।"),
+    ("it-IT", "Spiega in una breve frase cosa fa un assistente IA privato.", "Rispondi in italiano."),
+    ("nl-NL", "Leg in één korte zin uit wat een privé-AI-assistent doet.", "Antwoord in het Nederlands."),
 ]
 
 

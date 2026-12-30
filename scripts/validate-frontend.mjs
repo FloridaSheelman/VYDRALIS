@@ -31,6 +31,10 @@ assert.match(executableConfig, /SUPABASE_ANON_KEY:\s*["']sb_publishable_/,
   "Browser config must use a Supabase publishable key");
 
 assert.match(app, /wsMemoryShowInactive/, "Memory workspace must expose archived-memory visibility");
+assert.match(app, /user_memory_settings/, "Memory suggestion consent must persist per user");
+assert.match(app, /wsMemorySuggestions/, "Memory workspace must expose the opt-in control");
+assert.match(app, /auto_suggestions_enabled/, "Memory suggestion consent must be explicitly stored");
+assert.match(workspaceI18n, /memorySuggestionsNote/, "Memory consent explanation must be localized");
 assert.match(app, /data-memory-toggle/, "Memory workspace must support archive and restore actions");
 assert.match(app, /Show archived/, "Archived-memory filter must be present in the workspace markup");
 

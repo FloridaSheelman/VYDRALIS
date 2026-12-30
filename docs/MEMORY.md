@@ -2,7 +2,7 @@
 
 ## Scope and current implementation
 
-The memory layer stores explicit, per-user facts, preferences, goals, project context, and instructions. It is not yet an automatic memory-extraction engine. Automatic extraction remains deliberately disabled until a private inference runtime exists and users can explicitly opt in and review proposed records. Users control records through the authenticated workspace.
+The memory layer stores explicit, per-user facts, preferences, goals, project context, and instructions. It includes a consent-gated proposal pipeline and user review queue. Proposal generation remains inactive until a private inference runtime is connected and verified; users must explicitly opt in and approve every proposed record. Users control records through the authenticated workspace.
 
 ## Tables
 
@@ -40,7 +40,7 @@ Stores proposed records with source conversation, optional source message, categ
 - Enable Show archived to inspect inactive records.
 - Archive or restore a record without losing its content.
 - Permanently delete a record on explicit user action.
-- The Brain gateway retrieves up to 10 active memories ordered by importance and recency, with per-record and aggregate size limits.
+- The Brain gateway retrieves up to 10 active memories through RLS-scoped full-text search, with importance/recency fallback and per-record/aggregate size limits.
 
 ## Security
 
@@ -52,15 +52,15 @@ Stores proposed records with source conversation, optional source message, categ
 
 ## Current limitations
 
-- RLS-scoped full-text retrieval uses PostgreSQL `websearch_to_tsquery` and a GIN index, with importance/recency fallback. This is lexical search, not semantic embedding search. Semantic retrieval, deduplication and conflict resolution are not implemented.
+- RLS-scoped full-text retrieval uses PostgreSQL `websearch_to_tsquery` and a GIN index, with importance/recency fallback. This is lexical search, not semantic embedding search. Semantic retrieval and conflict resolution are not implemented. Proposal deduplication against active and pending memory keys is implemented.
 - Suggestion generation requires a connected private runtime that honors `memory_suggestions_enabled`; it is not active in production until such a runtime is connected and verified.
 - The Brain gateway passes active memories to the private runtime, but the runtime and model weights are not connected yet.
-- A per-user opt-in preference now exists and defaults to off. Automatic extraction and a review queue remain disabled until a private inference runtime and reviewed suggestion workflow exist.
-- Application-level quotas and abuse throttling are still required before broad public launch.
+- A per-user opt-in preference defaults to off. The review queue and approval workflow are implemented; only proposal generation awaits the private inference runtime.
+- Per-user Brain requests are limited to 20 per minute. Global service-level quotas, monitoring and abuse response are still required before broad public launch.
 
 ## Next steps
 
 1. Connect and verify a private runtime that can return structured memory suggestions; the consent gate, pending queue and review-before-save workflow are implemented.
-2. Add safe deduplication and update proposals rather than silently overwriting user memories.
+2. Add semantic embedding retrieval, semantic deduplication and explicit update proposals.
 3. Add usage limits and operational monitoring.
 4. Verify the deployed Worker and frontend against the live project.

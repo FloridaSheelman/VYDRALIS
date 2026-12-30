@@ -20,7 +20,7 @@ The Worker sends:
 
 `POST {BRAIN_RUNTIME_URL}/v1/generate`
 
-Every request includes `task: "chat"` and a `routing` object with policy `private_runtime_only`, requested capability `conversation`, and `external_providers_allowed: false`. This is a single private-runtime route, not yet a multi-model router. The status endpoint performs a 3-second authenticated HTTPS health probe against `GET /health`. A passing health probe sets `runtimeHealthy: true`, but `responseGenerationAvailable` remains false and `generationVerified` remains false until a separate authenticated end-to-end generation test passes.
+Every request includes `task: "chat"` and a `routing` object with policy `private_runtime_only`, requested capability `conversation`, and `external_providers_allowed: false`. This is a single private-runtime route, not yet a multi-model router. The status endpoint performs a 3-second authenticated HTTPS health probe against `GET /health`. The self-hosted adapter returns healthy only after one authenticated real model generation has succeeded. The Worker sets `responseGenerationAvailable` and `generationVerified` only when the health response explicitly reports `generationVerified: true`.
 
 Headers:
 - `content-type: application/json`

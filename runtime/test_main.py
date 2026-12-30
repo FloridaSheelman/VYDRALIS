@@ -117,13 +117,12 @@ def test_model_router_uses_private_chat_default(monkeypatch):
     assert model_name("chat") == "vydralis-chat-local"
 
 
-def test_model_router_fails_closed_for_unconfigured_code_route(monkeypatch):
-    from fastapi import HTTPException
-
+def test_model_router_falls_back_to_private_chat_for_unconfigured_code_route(monkeypatch):
     monkeypatch.delenv("LLAMA_CODE_URL", raising=False)
-    with pytest.raises(HTTPException) as error:
-        model_endpoint("code")
-    assert error.value.status_code == 503
+    monkeypatch.delenv("LLAMA_CHAT_URL", raising=False)
+    monkeypatch.setenv("LLAMA_CPP_URL", "http://llama:8080")
+    assert model_endpoint("code") == "http://llama:8080"
+    assert model_name("code") == "vydralis-chat-local"
 
 
 def test_model_router_rejects_external_model_providers(monkeypatch):
@@ -150,13 +149,12 @@ def test_model_router_accepts_allowlisted_local_code_service(monkeypatch):
     assert model_endpoint("code") == "http://llama-code:8080"
 
 
-def test_model_router_fails_closed_for_unconfigured_plan_route(monkeypatch):
-    from fastapi import HTTPException
-
+def test_model_router_falls_back_to_private_chat_for_unconfigured_plan_route(monkeypatch):
     monkeypatch.delenv("LLAMA_PLAN_URL", raising=False)
-    with pytest.raises(HTTPException) as error:
-        model_endpoint("plan")
-    assert error.value.status_code == 503
+    monkeypatch.delenv("LLAMA_CHAT_URL", raising=False)
+    monkeypatch.setenv("LLAMA_CPP_URL", "http://llama:8080")
+    assert model_endpoint("plan") == "http://llama:8080"
+    assert model_name("plan") == "vydralis-chat-local"
 
 
 def test_model_router_accepts_private_plan_service(monkeypatch):

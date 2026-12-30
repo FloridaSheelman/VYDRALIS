@@ -11,6 +11,10 @@ This is a self-hostable inference adapter. It runs a local GGUF model through **
 - Consent-gated, structured memory suggestions. Suggestions are returned to the Worker and remain pending until the user approves them.
 - Request validation, timeouts, bounded context, and no access-log capture of message bodies.
 
+## Deployment options
+
+- `DEPLOY_OCI.md` describes an optional Oracle Always Free CPU host. It is not guaranteed to be available in every region and is intended for development/testing only.
+
 ## Requirements
 
 - A Linux host with Docker Compose.
@@ -26,7 +30,7 @@ This is a self-hostable inference adapter. It runs a local GGUF model through **
    openssl rand -hex 32
    ```
 
-2. Download a small starter model file. The recommended initial test is `ggml-org/Qwen3-0.6B-GGUF` (Apache-2.0, Q4_0 quantization, about 429 MB):
+2. Download a small starter model file. The recommended initial test is `ggml-org/Qwen3-0.6B-GGUF` (Apache-2.0, Q4_0 quantization, about 429 MB). You can use the included `./download-model.sh` script, or run:
 
    ```sh
    python -m pip install -U huggingface_hub

@@ -25,12 +25,13 @@
   };
   const initial = () => normalize(localStorage.getItem("vydralis_lang")) || detect();
   const localeTag = (value) => {
-    const supportedLocale = normalize(value);
-    if (supportedLocale) return catalog[supportedLocale].intl;
     const requested = String(value || "").trim().replace(/_/g, "-");
     if (requested) {
       try {
         const canonical = Intl.getCanonicalLocales(requested)[0];
+        if (canonical && canonical.includes("-")) return canonical;
+        const supportedLocale = normalize(canonical || requested);
+        if (supportedLocale) return catalog[supportedLocale].intl;
         if (canonical) return canonical;
       } catch {
         // Invalid BCP 47 tags fall back to a supported UI locale.

@@ -167,6 +167,7 @@ async def generate(
         "top_k": 20,
         "min_p": 0.0,
         "reasoning_format": "deepseek",
+        "chat_template_kwargs": {"enable_thinking": True},
         "max_tokens": 1536,
         "response_format": {"type": "json_object"},
     }

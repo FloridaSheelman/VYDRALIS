@@ -51,6 +51,11 @@ assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be lo
 assert.match(workspaceI18n, /memorySuggestionPending/, "Pending suggestion notice must be localized");
 assert.match(workspaceI18n, /memorySuggestionsNote/, "Memory consent explanation must be localized");
 assert.match(workspaceI18n, /suggestionApproved/, "Memory suggestion review states must be localized");
+assert.match(workspaceI18n, /translateError/, "Common API errors must pass through the locale translator");
+const i18nSandbox = { window: {} };
+vm.runInNewContext(workspaceI18n, i18nSandbox);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ru"), /Лимит запросов к Brain/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Could not verify memory suggestion consent", "tg"), /Розигӣ барои хотира/);
 assert.match(workspaceI18n, /composerPlaceholder/, "Workspace composer must be localized");
 assert.match(workspaceI18n, /authSignupTitle/, "Authentication modal titles must be localized");
 assert.match(workspaceI18n, /memoryArchived/, "Memory state messages must be localized");

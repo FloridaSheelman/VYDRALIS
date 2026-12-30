@@ -41,7 +41,7 @@ The website and API are deployed together using `wrangler.toml`. Configure these
 - `SUPABASE_ANON_KEY` — Supabase publishable key (safe for client use; never use a service-role/secret key).
 - `PUBLIC_SITE_URL` — exact deployed origin: `https://vydralis.yatimovumar516-cc1.workers.dev`.
 
-The API's CORS policy only allows the exact configured site origin. The frontend currently communicates directly with Supabase Auth and PostgREST; the Worker `/api/me` endpoint is available for server-side session verification once its variables are configured.
+The API's CORS policy only allows the exact configured site origin. The frontend communicates directly with Supabase Auth and PostgREST; the Worker `/api/me` endpoint is available for server-side session verification.
 
 ## Security
 

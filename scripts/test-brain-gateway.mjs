@@ -21,7 +21,7 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     return new Response(JSON.stringify(mode === "owned" ? [{ id: conversationId }] : []), { status: 200 });
   }
-  if (url.pathname === "/rest/v1/messages") {
+  if (url.pathname === "/rest/v1/messages" && init.method !== "POST") {
     assert.equal(url.searchParams.get("conversation_id"), `eq.${conversationId}`);
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     assert.equal(url.searchParams.get("limit"), "12");

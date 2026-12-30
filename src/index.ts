@@ -367,16 +367,24 @@ export default {
           }
           if (proposals.length) {
             try {
-              const suggestionResponse = await fetch(new URL("/rest/v1/user_memory_suggestions", env.SUPABASE_URL), {
-                method: "POST",
-                headers: {
-                  apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-                  authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-                  "content-type": "application/json",
-                  prefer: "return=representation",
-                },
-                body: JSON.stringify(proposals),
-              });
+              const suggestionController = new AbortController();
+              const suggestionTimeout = setTimeout(() => suggestionController.abort(), 2500);
+              let suggestionResponse: Response;
+              try {
+                suggestionResponse = await fetch(new URL("/rest/v1/user_memory_suggestions", env.SUPABASE_URL), {
+                  method: "POST",
+                  headers: {
+                    apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+                    authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+                    "content-type": "application/json",
+                    prefer: "return=representation",
+                  },
+                  body: JSON.stringify(proposals),
+                  signal: suggestionController.signal,
+                });
+              } finally {
+                clearTimeout(suggestionTimeout);
+              }
               if (suggestionResponse.ok) {
                 const saved = await suggestionResponse.json() as unknown[];
                 memorySuggestionsPending = Array.isArray(saved) ? saved.length : proposals.length;

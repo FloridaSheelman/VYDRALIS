@@ -198,6 +198,8 @@ def test_generate_uses_qwen_reasoning_settings_and_returns_only_final_content(mo
 
     monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", "c" * 64)
     monkeypatch.setenv("LLAMA_CPP_URL", "http://llama:8080")
+    monkeypatch.delenv("LLAMA_CHAT_URL", raising=False)
+    monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
     monkeypatch.setattr(brain_runtime.httpx, "AsyncClient", FakeAsyncClient)
     monkeypatch.setattr(brain_runtime, "generation_verified", False)
     client = TestClient(app)

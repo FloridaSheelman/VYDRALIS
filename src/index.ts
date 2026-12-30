@@ -170,9 +170,10 @@ export default {
       // Load only this user's recent messages from the already-verified conversation.
       // RLS is still enforced by Supabase using the user's access token.
       let contextMessages: Array<{ role: "user" | "assistant"; content: string }>;
+      let sourceMessageId: string | null = null;
       try {
         const contextUrl = new URL("/rest/v1/messages", env.SUPABASE_URL);
-        contextUrl.searchParams.set("select", "role,content,created_at");
+        contextUrl.searchParams.set("select", "id,role,content,created_at");
         contextUrl.searchParams.set("conversation_id", `eq.${conversationId}`);
         contextUrl.searchParams.set("user_id", `eq.${user.id}`);
         contextUrl.searchParams.set("order", "created_at.desc");
@@ -187,7 +188,9 @@ export default {
         if (!contextResponse.ok) {
           return json(request, env, { error: "Could not load conversation context" }, 502);
         }
-        const rows = await contextResponse.json() as Array<{ role?: unknown; content?: unknown }>;
+        const rows = await contextResponse.json() as Array<{ id?: unknown; role?: unknown; content?: unknown }>;
+        const sourceRow = rows.find(row => row.role === "user" && row.content === message && typeof row.id === "string");
+        if (sourceRow && typeof sourceRow.id === "string") sourceMessageId = sourceRow.id;
         let totalChars = 0;
         const selected: Array<{ role: "user" | "assistant"; content: string }> = [];
         for (const row of rows) {
@@ -249,6 +252,28 @@ export default {
         return json(request, env, { error: "Could not load user memory" }, 502);
       }
 
+      // Consent is explicit and defaults to off. Fail closed if the preference cannot be read.
+      let memorySuggestionsEnabled = false;
+      try {
+        const settingsUrl = new URL("/rest/v1/user_memory_settings", env.SUPABASE_URL);
+        settingsUrl.searchParams.set("select", "auto_suggestions_enabled");
+        settingsUrl.searchParams.set("limit", "1");
+        const settingsResponse = await fetch(settingsUrl, {
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            authorization: `Bearer ${token}`,
+            accept: "application/json",
+          },
+        });
+        if (!settingsResponse.ok) {
+          return json(request, env, { error: "Could not verify memory suggestion consent" }, 502);
+        }
+        const settingsRows = await settingsResponse.json() as Array<{ auto_suggestions_enabled?: unknown }>;
+        memorySuggestionsEnabled = settingsRows[0]?.auto_suggestions_enabled === true;
+      } catch {
+        return json(request, env, { error: "Could not verify memory suggestion consent" }, 502);
+      }
+
       let runtimeUrl: URL;
       try {
         runtimeUrl = new URL("/v1/generate", env.BRAIN_RUNTIME_URL);
@@ -276,6 +301,7 @@ export default {
             input: message,
             messages: contextMessages,
             memories,
+            memory_suggestions_enabled: memorySuggestionsEnabled,
             conversation_id: conversationId,
             user_id: user.id,
           }),
@@ -287,11 +313,57 @@ export default {
         if (!inference.ok) {
           return json(request, env, { error: "Brain runtime is unavailable" }, 502);
         }
-        const result = await inference.json() as { output?: unknown };
+        const result = await inference.json() as { output?: unknown; memory_suggestions?: unknown };
         if (typeof result.output !== "string" || !result.output.trim()) {
           return json(request, env, { error: "Brain runtime returned an invalid response" }, 502);
         }
         const reply = result.output.slice(0, 24000);
+        let memorySuggestionsPending = 0;
+        if (memorySuggestionsEnabled && env.SUPABASE_SERVICE_ROLE_KEY && Array.isArray(result.memory_suggestions)) {
+          const allowedCategories = new Set(["profile", "preference", "goal", "project", "fact", "instruction"]);
+          const proposals: Array<Record<string, unknown>> = [];
+          for (const candidate of result.memory_suggestions.slice(0, 3)) {
+            if (!candidate || typeof candidate !== "object") continue;
+            const item = candidate as { memory_key?: unknown; content?: unknown; category?: unknown; importance?: unknown };
+            if (typeof item.memory_key !== "string" || typeof item.content !== "string") continue;
+            const key = item.memory_key.trim();
+            const content = item.content.trim();
+            const category = typeof item.category === "string" ? item.category : "fact";
+            const importance = typeof item.importance === "number" ? Math.trunc(item.importance) : 3;
+            if (!key || key.length > 120 || !content || content.length > 4000 ||
+                !allowedCategories.has(category) || importance < 1 || importance > 5) continue;
+            proposals.push({
+              user_id: user.id,
+              conversation_id: conversationId,
+              source_message_id: sourceMessageId,
+              memory_key: key,
+              content,
+              category,
+              importance,
+              status: "pending",
+            });
+          }
+          if (proposals.length) {
+            try {
+              const suggestionResponse = await fetch(new URL("/rest/v1/user_memory_suggestions", env.SUPABASE_URL), {
+                method: "POST",
+                headers: {
+                  apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+                  authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+                  "content-type": "application/json",
+                  prefer: "return=representation",
+                },
+                body: JSON.stringify(proposals),
+              });
+              if (suggestionResponse.ok) {
+                const saved = await suggestionResponse.json() as unknown[];
+                memorySuggestionsPending = Array.isArray(saved) ? saved.length : proposals.length;
+              }
+            } catch {
+              // Never block a valid assistant response on optional memory suggestion persistence.
+            }
+          }
+        }
         let historySaved = false;
         if (env.SUPABASE_SERVICE_ROLE_KEY) {
           try {
@@ -305,7 +377,7 @@ export default {
             // Keep the generated answer if history persistence is temporarily unavailable.
           }
         }
-        return json(request, env, { reply, historySaved });
+        return json(request, env, { reply, historySaved, memorySuggestionsPending });
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") {
           return json(request, env, { error: "Brain runtime timed out" }, 504);

@@ -1,0 +1,56 @@
+import asyncio
+import os
+import time
+
+import httpx
+
+RUNTIME_URL = os.getenv("RUNTIME_URL", "http://127.0.0.1:8000").rstrip("/")
+TOKEN = os.getenv("BRAIN_RUNTIME_TOKEN", "")
+
+CASES = [
+    ("en", "Explain in one short sentence what a private AI assistant does.", "Answer in English."),
+    ("ru", "Объясни одним коротким предложением, что делает личный ИИ-помощник.", "Ответь по-русски."),
+    ("tg", "Бо як ҷумла фаҳмон, ки ёвари шахсии зеҳни сунъӣ чӣ кор мекунад.", "Ба забони тоҷикӣ ҷавоб деҳ."),
+    ("es", "Explica en una frase breve qué hace un asistente de IA privado.", "Responde en español."),
+    ("zh-CN", "用一句简短的话说明私人 AI 助手的作用。", "请用简体中文回答。"),
+]
+
+
+async def main() -> None:
+    if len(TOKEN) < 32:
+        raise SystemExit("Set BRAIN_RUNTIME_TOKEN to the same 32+ character secret configured in the runtime.")
+    headers = {"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"}
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        for locale, prompt, instruction in CASES:
+            started = time.perf_counter()
+            response = await client.post(
+                f"{RUNTIME_URL}/v1/generate",
+                headers=headers,
+                json={
+                    "task": "chat",
+                    "input": f"{instruction} {prompt}",
+                    "messages": [],
+                    "memories": [],
+                    "memory_suggestions_enabled": False,
+                    "preferred_language": locale,
+                    "conversation_id": "runtime-smoke-test",
+                    "user_id": "runtime-smoke-test",
+                },
+            )
+            response.raise_for_status()
+            body = response.json()
+            output = body.get("output")
+            if not isinstance(output, str) or not output.strip():
+                raise SystemExit(f"Empty model output for locale {locale}")
+            elapsed = time.perf_counter() - started
+            print(f"[PASS] {locale}: {elapsed:.1f}s — {output[:180].replace(chr(10), ' ')}")
+
+        health = await client.get(f"{RUNTIME_URL}/health", headers=headers)
+        health.raise_for_status()
+        if health.json().get("generationVerified") is not True:
+            raise SystemExit("Runtime did not report generationVerified=true after successful smoke tests.")
+        print("[PASS] private runtime health and generation verification")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

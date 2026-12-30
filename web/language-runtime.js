@@ -22,7 +22,18 @@
     return "en";
   };
   const initial = () => normalize(localStorage.getItem("vydralis_lang")) || detect();
-  const localeTag = (value) => catalog[normalize(value) || "en"].intl;
+  const localeTag = (value) => {
+    const requested = String(value || "").trim().replace(/_/g, "-");
+    if (requested) {
+      try {
+        const canonical = Intl.getCanonicalLocales(requested)[0];
+        if (canonical) return canonical;
+      } catch {
+        // Invalid BCP 47 tags fall back to a supported UI locale.
+      }
+    }
+    return catalog[normalize(value) || "en"].intl;
+  };
   const apply = (value) => {
     const locale = normalize(value) || "en";
     const direction = catalog[locale].direction;

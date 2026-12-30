@@ -44,8 +44,8 @@ services:
       - tunnel
     restart: unless-stopped
     networks:
-      - brain-private
       - tunnel-egress
+      - brain-private
 
 networks:
   brain-private:

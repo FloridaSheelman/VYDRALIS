@@ -51,5 +51,25 @@ assert.match(languageRuntime, /navigator\.languages/, "Language runtime must det
 assert.match(languageRuntime, /documentElement\.dir/, "Language runtime must set document text direction");
 assert.match(languageRuntime, /localStorage\.setItem\("vydralis_lang"/, "Language choice must persist");
 assert.match(languageRuntime, /en:.*ru:.*tg:/s, "Initial supported locales must include English, Russian and Tajik");
+assert.match(languageRuntime, /formatDate/, "Locale runtime must expose date formatting");
+assert.match(languageRuntime, /formatNumber/, "Locale runtime must expose number formatting");
+assert.match(languageRuntime, /formatCurrency/, "Locale runtime must expose currency formatting");
+assert.match(languageRuntime, /formatRelativeTime/, "Locale runtime must expose relative-time formatting");
+const localeSandbox = {
+  window: { dispatchEvent() {} },
+  document: { documentElement: { lang: "en", dir: "ltr" } },
+  localStorage: { getItem: () => "ru", setItem() {} },
+  navigator: { languages: ["ru-RU"], language: "ru-RU" },
+  CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options.detail; } },
+  Intl, Date, Number, Set
+};
+vm.runInNewContext(languageRuntime, localeSandbox);
+const localeApi = localeSandbox.window.VYDRALIS_LANGUAGE;
+assert.equal(localeApi.normalize("tg-TJ"), "tg");
+assert.equal(localeApi.localeTag("ru"), "ru-RU");
+assert.ok(localeApi.formatDate("2026-12-31", {}, "ru").length > 0);
+assert.ok(localeApi.formatNumber(12345.6, {}, "ru").length > 0);
+assert.ok(localeApi.formatCurrency(12.5, "USD", "en").includes("$"));
+assert.ok(localeApi.formatRelativeTime(-1, "day", "en").length > 0);
 
 console.log("Frontend foundation checks passed.");

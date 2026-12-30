@@ -34,7 +34,6 @@ assert.match(app, /wsMemoryShowInactive/, "Memory workspace must expose archived
 assert.match(app, /user_memory_settings/, "Memory suggestion consent must persist per user");
 assert.match(app, /wsMemorySuggestions/, "Memory workspace must expose the opt-in control");
 assert.match(app, /auto_suggestions_enabled/, "Memory suggestion consent must be explicitly stored");
-assert.match(workspaceI18n, /memorySuggestionsNote/, "Memory consent explanation must be localized");
 assert.match(app, /data-memory-toggle/, "Memory workspace must support archive and restore actions");
 assert.match(app, /Show archived/, "Archived-memory filter must be present in the workspace markup");
 
@@ -45,6 +44,7 @@ assert.match(app, /formatDate\(m\.created_at/, "Conversation timestamps must use
 assert.ok(!app.includes('<option value="es">') && !app.includes('<option value="fr">') && !app.includes('<option value="ar">'), "Profile must not offer untranslated locales");
 for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);
 assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be localized");
+assert.match(workspaceI18n, /memorySuggestionsNote/, "Memory consent explanation must be localized");
 assert.match(workspaceI18n, /composerPlaceholder/, "Workspace composer must be localized");
 assert.match(workspaceI18n, /authSignupTitle/, "Authentication modal titles must be localized");
 assert.match(workspaceI18n, /memoryArchived/, "Memory state messages must be localized");

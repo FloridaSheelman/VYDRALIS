@@ -3,5 +3,5 @@
 window.VYDRALIS_CONFIG = {
   SUPABASE_URL: "https://ewqtftvegiaqpytxsceo.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_Nm01cQzFTCOV1cbMPNv5fw_UgkK7ukX",
-  API_URL: ""
+  API_URL: "https://vydralis.yatimovumar516-cc1.workers.dev"
 };

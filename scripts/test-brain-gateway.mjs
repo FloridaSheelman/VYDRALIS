@@ -9,6 +9,7 @@ const originalFetch = globalThis.fetch;
 
 let mode = "owned";
 let runtimeCalls = 0;
+let persistedMessages = 0;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
   if (url.pathname === "/auth/v1/user") {
@@ -39,6 +40,16 @@ globalThis.fetch = async (input, init = {}) => {
       { memory_key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
       { memory_key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
     ]), { status: 200 });
+  }
+  if (url.pathname === "/rest/v1/messages" && init.method === "POST") {
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
+    const body = JSON.parse(init.body);
+    assert.equal(body.conversation_id, conversationId);
+    assert.equal(body.user_id, userId);
+    assert.equal(body.role, "assistant");
+    assert.equal(body.content, "A real runtime response");
+    persistedMessages++;
+    return new Response(null, { status: 201 });
   }
   if (url.pathname === "/v1/generate") {
     runtimeCalls++;
@@ -97,14 +108,19 @@ try {
   assert.equal(runtimeCalls, 0);
 
   mode = "owned";
-  const configuredEnv = { ...baseEnv, BRAIN_RUNTIME_URL: "https://private-inference.example", BRAIN_RUNTIME_TOKEN: "private-runtime-secret" };
+  const configuredEnv = { ...baseEnv,
+    BRAIN_RUNTIME_URL: "https://private-inference.example",
+    BRAIN_RUNTIME_TOKEN: "private-runtime-secret",
+    SUPABASE_SERVICE_ROLE_KEY: "server-side-service-role-secret",
+  };
   const generated = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
     method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({ message: "hello", conversationId }),
   }), configuredEnv);
   assert.equal(generated.status, 200);
-  assert.deepEqual(await generated.json(), { reply: "A real runtime response" });
+  assert.deepEqual(await generated.json(), { reply: "A real runtime response", historySaved: true });
   assert.equal(runtimeCalls, 1);
+  assert.equal(persistedMessages, 1);
 
   console.log("VYDRALIS Brain gateway tests passed.");
 } finally {

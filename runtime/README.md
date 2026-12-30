@@ -33,7 +33,7 @@ This is a self-hostable inference adapter. It runs a local GGUF model through **
    docker compose --env-file .env -f compose.yaml up -d --build
    ```
 
-4. Check the runtime locally:
+4. Check the runtime locally. The health endpoint returns HTTP 503 until the first real generation succeeds; this prevents a merely running HTTP server from being reported as a ready Brain.
 
    ```sh
    curl -H "Authorization: Bearer $BRAIN_RUNTIME_TOKEN" http://127.0.0.1:8000/health

@@ -52,7 +52,8 @@ Stores proposed records with source conversation, optional source message, categ
 
 ## Current limitations
 
-- Suggestion generation requires a connected private runtime that honors `memory_suggestions_enabled`; it is not active in production until such a runtime is connected and verified. Semantic retrieval, deduplication and conflict resolution are not implemented.
+- RLS-scoped full-text retrieval uses PostgreSQL `websearch_to_tsquery` and a GIN index, with importance/recency fallback. This is lexical search, not semantic embedding search. Semantic retrieval, deduplication and conflict resolution are not implemented.
+- Suggestion generation requires a connected private runtime that honors `memory_suggestions_enabled`; it is not active in production until such a runtime is connected and verified.
 - The Brain gateway passes active memories to the private runtime, but the runtime and model weights are not connected yet.
 - A per-user opt-in preference now exists and defaults to off. Automatic extraction and a review queue remain disabled until a private inference runtime and reviewed suggestion workflow exist.
 - Application-level quotas and abuse throttling are still required before broad public launch.

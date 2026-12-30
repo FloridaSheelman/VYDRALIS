@@ -39,7 +39,7 @@ body:before,.ambient,footer{display:none!important}
 
 html[dir="rtl"] body{direction:rtl}
 html[dir="rtl"] .topbar,html[dir="rtl"] .topnav,html[dir="rtl"] .top-actions,html[dir="rtl"] .hero,html[dir="rtl"] .ticker,html[dir="rtl"] .section,html[dir="rtl"] .roadmap-inner,html[dir="rtl"] footer{direction:rtl}
-html[dir="rtl"] .hero-copy,html[dir="rtl"] .section-head>p,html[dir="rtl"] .module-card,html[dir="rtl"] .module-card p,html[dir="rtl"] .roadmap-inner>div:first-child>p,html[dir="rtl"] .roadmap-list,html[dir="rtl"] .cta-section>p{text-align:right}
+html[dir="rtl"] .hero-copy,html[dir="rtl"] .section-head>p,html[dir="rtl"] .module-card,html[dir="rtl"] .module-card p,html[dir="rtl"] .roadmap-inner>div:first-child>p,html[dir="rtl"] .roadmap-list{text-align:right}
 html[dir="rtl"] .hero-actions,html[dir="rtl"] .hero-proof{flex-direction:row-reverse}
 html[dir="rtl"] .btn-primary span,html[dir="rtl"] .text-link span{padding-left:0;padding-right:10px}
 html[dir="rtl"] .module-card .card-index{right:auto;left:20px}

@@ -4,6 +4,7 @@ import vm from "node:vm";
 
 const app = await readFile(new URL("../web/app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
+const styles = await readFile(new URL("../web/styles.css", import.meta.url), "utf8");
 const config = await readFile(new URL("../web/config.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../src/index.ts", import.meta.url), "utf8");
 
@@ -102,6 +103,8 @@ assert.ok(html.includes("./language-runtime.js"), "Language runtime must load be
 assert.match(app, /VYDRALIS_LANGUAGE/, "App must use the shared language runtime");
 assert.match(languageRuntime, /navigator\.languages/, "Language runtime must detect browser language preferences");
 assert.match(languageRuntime, /documentElement\.dir/, "Language runtime must set document text direction");
+assert.match(styles, /html\[dir="rtl"\] \.workspace-layer/, "Workspace must provide RTL layout rules");
+assert.match(styles, /html\[dir="rtl"\] \.topbar/, "Landing page must provide RTL layout rules");
 assert.match(languageRuntime, /localStorage\.setItem\("vydralis_lang"/, "Language choice must persist");
 assert.match(languageRuntime, /en:.*ru:.*tg:/s, "Initial supported locales must include English, Russian and Tajik");
 assert.match(languageRuntime, /formatDate/, "Locale runtime must expose date formatting");

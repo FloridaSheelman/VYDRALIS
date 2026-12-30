@@ -49,9 +49,9 @@ const workspaceI18n = await readFile(new URL("../web/workspace-i18n.js", import.
 assert.ok(html.includes("./workspace-i18n.js"), "Workspace localization must load before app.js");
 assert.match(app, /VYDRALIS_WORKSPACE_I18N/, "App must call the workspace localization runtime");
 assert.match(app, /formatDate\(m\.created_at/, "Conversation timestamps must use the locale formatter");
-assert.ok(["<option value=\"es\">Español</option>","<option value=\"fr\">Français</option>","<option value=\"de\">Deutsch</option>","<option value=\"pt\">Português (Brasil)</option>","<option value=\"zh\">简体中文</option>","<option value=\"tr\">Türkçe</option>","<option value=\"id\">Bahasa Indonesia</option>","<option value=\"ja\">日本語</option>","<option value=\"ko\">한국어</option>","<option value=\"hi\">हिन्दी</option>","<option value=\"it\">Italiano</option>","<option value=\"nl\">Nederlands</option>"].every(option => app.includes(option)) && !app.includes('<option value="ar">'), "Profile must offer only translated locales");
+assert.ok(["<option value=\"es\">Español</option>","<option value=\"fr\">Français</option>","<option value=\"de\">Deutsch</option>","<option value=\"pt\">Português (Brasil)</option>","<option value=\"zh\">简体中文</option>","<option value=\"tr\">Türkçe</option>","<option value=\"id\">Bahasa Indonesia</option>","<option value=\"ja\">日本語</option>","<option value=\"ko\">한국어</option>","<option value=\"hi\">हिन्दी</option>","<option value=\"it\">Italiano</option>","<option value=\"nl\">Nederlands</option>","<option value=\"ar\">العربية</option>","<option value=\"he\">עברית</option>"].every(option => app.includes(option)) && !app.includes('<option value="ar">'), "Profile must offer only translated locales");
 for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);
-assert.ok(["es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl"].every(locale => workspaceI18n.includes('"' + locale + '":{')), "All added workspace locale dictionaries must be present");
+assert.ok(["es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl", "ar", "he"].every(locale => workspaceI18n.includes('"' + locale + '":{')), "All added workspace locale dictionaries must be present");
 assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be localized");
 assert.match(workspaceI18n, /memorySuggestionPending/, "Pending suggestion notice must be localized");
 assert.match(workspaceI18n, /memorySuggestionsNote/, "Memory consent explanation must be localized");
@@ -73,6 +73,8 @@ assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain re
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "hi"), /Brain अनुरोध सीमा/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "it"), /limite di richieste Brain/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "nl"), /aanvraaglimiet van Brain/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ar"), /حد طلبات Brain/);
+assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "he"), /מגבלת הבקשות של Brain/);
 for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl"]) {
   const missingKeys = Object.keys(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages.en)
     .filter(key => typeof i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key] !== "string"
@@ -132,7 +134,9 @@ assert.equal(localeApi.normalize("ko-KR"), "ko");
 assert.equal(localeApi.normalize("hi-IN"), "hi");
 assert.equal(localeApi.normalize("it-IT"), "it");
 assert.equal(localeApi.normalize("nl-NL"), "nl");
-assert.ok(["de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl"].every(locale => localeApi.supported.includes(locale)));
+assert.equal(localeApi.normalize("ar-SA"), "ar");
+assert.equal(localeApi.normalize("he-IL"), "he");
+assert.ok(["de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl", "ar", "he"].every(locale => localeApi.supported.includes(locale)));
 assert.ok(localeApi.supported.includes("es") && localeApi.supported.includes("fr"));
 assert.equal(localeApi.localeTag("ru"), "ru-RU");
 assert.ok(localeApi.formatDate("2026-12-31", {}, "ru").length > 0);
@@ -155,7 +159,15 @@ assert.equal(localeApi.localeTag("ko-KR"), "ko-KR");
 assert.equal(localeApi.localeTag("hi-IN"), "hi-IN");
 assert.equal(localeApi.localeTag("it-IT"), "it-IT");
 assert.equal(localeApi.localeTag("nl-NL"), "nl-NL");
-for (const locale of ["en", "ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl"]) {
+assert.equal(localeApi.localeTag("ar-SA"), "ar-SA");
+assert.equal(localeApi.localeTag("he-IL"), "he-IL");
+localeApi.apply("ar");
+assert.equal(localeSandbox.document.documentElement.dir, "rtl");
+localeApi.apply("he");
+assert.equal(localeSandbox.document.documentElement.dir, "rtl");
+localeApi.apply("en");
+assert.equal(localeSandbox.document.documentElement.dir, "ltr");
+for (const locale of ["en", "ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl", "ar", "he"]) {
   assert.ok(localeApi.formatDate(new Date("2026-12-31T12:00:00Z"), locale), `Date formatting must work for ${locale}`);
   assert.ok(localeApi.formatNumber(1234.56, {}, locale), `Number formatting must work for ${locale}`);
   assert.ok(localeApi.formatCurrency(1234.56, "USD", locale), `Currency formatting must work for ${locale}`);

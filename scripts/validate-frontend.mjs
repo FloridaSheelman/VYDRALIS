@@ -36,6 +36,8 @@ assert.match(app, /wsMemorySuggestions/, "Memory workspace must expose the opt-i
 assert.match(app, /auto_suggestions_enabled/, "Memory suggestion consent must be explicitly stored");
 assert.match(app, /user_memory_suggestions/, "Workspace must load user memory suggestions");
 assert.match(app, /approve_user_memory_suggestion/, "Memory approval must use the atomic database RPC");
+assert.match(app, /memorySuggestionsPending/, "Assistant replies must notify users of pending memory suggestions");
+assert.match(workspaceI18n, /memorySuggestionPending/, "Pending suggestion notice must be localized");
 assert.match(app, /data-suggestion-dismiss/, "User must be able to dismiss memory suggestions");
 assert.match(app, /data-memory-toggle/, "Memory workspace must support archive and restore actions");
 assert.match(app, /Show archived/, "Archived-memory filter must be present in the workspace markup");

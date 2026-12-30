@@ -196,6 +196,8 @@
     if(!result.ok) throw new Error(data.message||data.error_description||data.error||"Database request failed.");
     return data;
   };
+  // Escape database/user-provided text before inserting it into HTML templates.
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"\']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "\'": "&#39;" })[char]);
   const wsToast = (text) => { $("wsProfileMsg").textContent=text; };
   const wsPane = (name) => { ["chat","modules","profile"].forEach(n=>$("ws"+n[0].toUpperCase()+n.slice(1)+"Pane").classList.toggle("hidden",n!==name)); $("wsTitle").textContent=name[0].toUpperCase()+name.slice(1); workspace.querySelectorAll("[data-wpane]").forEach(b=>b.classList.toggle("active",b.dataset.wpane===name)); };
   async function loadWsProfile(){

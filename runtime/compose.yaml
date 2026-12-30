@@ -42,6 +42,16 @@ services:
     networks:
       - brain-private
 
+  cloudflared-quick:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://runtime:8000
+    profiles: ["quick-tunnel"]
+    depends_on:
+      - runtime
+    restart: unless-stopped
+    networks:
+      - brain-private
+
   cloudflared:
     image: cloudflare/cloudflared:latest
     command: tunnel --no-autoupdate run

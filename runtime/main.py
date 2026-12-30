@@ -162,8 +162,11 @@ async def generate(
     request_body = {
         "model": model_name(payload.task),
         "messages": build_messages(payload),
-        "temperature": 0.65,
-        "top_p": 0.9,
+        "temperature": 0.6,
+        "top_p": 0.95,
+        "top_k": 20,
+        "min_p": 0.0,
+        "reasoning_format": "deepseek",
         "max_tokens": 1536,
         "response_format": {"type": "json_object"},
     }

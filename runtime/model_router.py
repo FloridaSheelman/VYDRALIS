@@ -21,10 +21,8 @@ def model_endpoint(task: str) -> str:
         raise HTTPException(status_code=400, detail="Unsupported private model task")
 
     endpoint = os.getenv(env_name, "").strip()
-    if not endpoint and task == "chat":
-        endpoint = os.getenv("LLAMA_CPP_URL", "http://llama:8080").strip()
     if not endpoint:
-        raise HTTPException(status_code=503, detail=f"Private {task} model route is not configured")
+        endpoint = os.getenv("LLAMA_CHAT_URL", "").strip() or os.getenv("LLAMA_CPP_URL", "http://llama:8080").strip()
 
     parsed = urlparse(endpoint)
     allowed_hosts = {
@@ -49,4 +47,7 @@ def model_endpoint(task: str) -> str:
 
 def model_name(task: str) -> str:
     env_name = f"LLAMA_MODEL_NAME_{task.upper()}"
+    configured_route = os.getenv(TASK_ENV[task], "").strip()
+    if task != "chat" and not configured_route:
+        return os.getenv("LLAMA_MODEL_NAME_CHAT", "vydralis-chat-local")
     return os.getenv(env_name, f"vydralis-{task}-local")

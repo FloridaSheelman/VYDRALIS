@@ -51,7 +51,7 @@ assert.match(app, /VYDRALIS_WORKSPACE_I18N/, "App must call the workspace locali
 assert.match(app, /formatDate\(m\.created_at/, "Conversation timestamps must use the locale formatter");
 assert.ok(["<option value=\"es\">Español</option>","<option value=\"fr\">Français</option>","<option value=\"de\">Deutsch</option>","<option value=\"pt\">Português</option>","<option value=\"zh\">简体中文</option>"].every(option => app.includes(option)) && !app.includes('<option value="ar">'), "Profile must offer only translated locales");
 for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);
-assert.ok(["es", "fr", "de", "pt", "zh", "tr", "id"].every(locale => workspaceI18n.includes('"' + locale + '":{')), "All added workspace locale dictionaries must be present");
+assert.ok(["es", "fr", "de", "pt", "zh", "tr", "id", "tr", "id"].every(locale => workspaceI18n.includes('"' + locale + '":{')), "All added workspace locale dictionaries must be present");
 assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be localized");
 assert.match(workspaceI18n, /memorySuggestionPending/, "Pending suggestion notice must be localized");
 assert.match(workspaceI18n, /memorySuggestionsNote/, "Memory consent explanation must be localized");
@@ -61,7 +61,7 @@ const i18nSandbox = { window: {} };
 vm.runInNewContext(workspaceI18n, i18nSandbox);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ru"), /Лимит запросов к Brain/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Could not verify memory suggestion consent", "tg"), /Розигӣ барои хотира/);
-for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh"]) {
+for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id"]) {
   const missingKeys = Object.keys(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages.en)
     .filter(key => typeof i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key] !== "string"
       || !i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key].trim());
@@ -77,7 +77,7 @@ const landingStart = app.indexOf("const dict = ");
 const landingEnd = app.indexOf(";\n  let mode", landingStart);
 assert.ok(landingStart >= 0 && landingEnd > landingStart, "Landing locale dictionary must be present");
 const landingDict = vm.runInNewContext("(" + app.slice(landingStart + "const dict = ".length, landingEnd) + ")");
-for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh"]) {
+for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id"]) {
   const missingLandingKeys = Object.keys(landingDict.en).filter(key => !landingDict[locale]?.[key]);
   assert.deepEqual(missingLandingKeys, [], `Landing locale ${locale} must not have missing translation keys`);
 }
@@ -112,7 +112,7 @@ assert.equal(localeApi.normalize("pt-BR"), "pt");
 assert.equal(localeApi.normalize("zh-CN"), "zh");
 assert.equal(localeApi.normalize("tr-TR"), "tr");
 assert.equal(localeApi.normalize("id-ID"), "id");
-assert.ok(["de", "pt", "zh", "tr", "id"].every(locale => localeApi.supported.includes(locale)));
+assert.ok(["de", "pt", "zh", "tr", "id", "tr", "id"].every(locale => localeApi.supported.includes(locale)));
 assert.ok(localeApi.supported.includes("es") && localeApi.supported.includes("fr"));
 assert.equal(localeApi.localeTag("ru"), "ru-RU");
 assert.ok(localeApi.formatDate("2026-12-31", {}, "ru").length > 0);

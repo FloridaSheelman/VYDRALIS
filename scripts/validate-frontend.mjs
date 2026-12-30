@@ -67,6 +67,7 @@ assert.match(workspaceI18n, /authSignupTitle/, "Authentication modal titles must
 assert.match(workspaceI18n, /memoryArchived/, "Memory state messages must be localized");
 assert.match(workspaceI18n, /brainUnhealthy/, "Unhealthy Brain state must be localized");
 assert.match(app, /status\.runtimeHealthy/, "Brain notice must distinguish configured from healthy runtime");
+assert.match(app, /preferred_language/, "Brain gateway must forward the saved user locale");
 assert.match(workspaceI18n, /restore:/, "Memory archive actions must be localized");
 
 const languageRuntime = await readFile(new URL("../web/language-runtime.js", import.meta.url), "utf8");

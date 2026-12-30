@@ -148,3 +148,17 @@ def test_model_router_rejects_public_host_even_if_allowlisted(monkeypatch):
 def test_model_router_accepts_allowlisted_local_code_service(monkeypatch):
     monkeypatch.setenv("LLAMA_CODE_URL", "http://llama-code:8080")
     assert model_endpoint("code") == "http://llama-code:8080"
+
+
+def test_model_router_fails_closed_for_unconfigured_plan_route(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.delenv("LLAMA_PLAN_URL", raising=False)
+    with pytest.raises(HTTPException) as error:
+        model_endpoint("plan")
+    assert error.value.status_code == 503
+
+
+def test_model_router_accepts_private_plan_service(monkeypatch):
+    monkeypatch.setenv("LLAMA_PLAN_URL", "http://llama-plan:8080")
+    assert model_endpoint("plan") == "http://llama-plan:8080"

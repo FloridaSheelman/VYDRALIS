@@ -88,16 +88,17 @@ export default {
       }
       return json(request, env, {
         service: "VYDRALIS BRAIN",
-        status: runtimeHealthy ? "runtime_healthy" : configured ? "runtime_unhealthy" : "runtime_not_configured",
+        status: runtimeHealthy ? "runtime_healthy_generation_unverified" : configured ? "runtime_unhealthy" : "runtime_not_configured",
         runtimeConfigured: configured,
         runtimeHealthy,
         runtimeState,
-        responseGenerationAvailable: runtimeHealthy,
+        responseGenerationAvailable: false,
+        generationVerified: false,
         routingPolicy: "private_runtime_only",
         externalProvidersAllowed: false,
         historyPersistenceConfigured: Boolean(env.SUPABASE_SERVICE_ROLE_KEY),
         note: runtimeHealthy
-          ? "Private inference runtime health check passed; an authenticated end-to-end generation test is still required."
+          ? "Private runtime health check passed, but model generation has not been verified. AI replies remain unavailable until an authenticated end-to-end generation test passes."
           : configured
             ? "Private inference runtime did not pass its health check. AI responses remain unavailable."
             : "No private inference runtime is connected. VYDRALIS will not fabricate AI responses.",

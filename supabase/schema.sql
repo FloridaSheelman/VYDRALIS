@@ -246,6 +246,7 @@ drop trigger if exists enforce_brain_request_rate_limit on public.brain_request_
 create trigger enforce_brain_request_rate_limit
 before insert on public.brain_request_events
 for each row execute function public.enforce_brain_request_rate_limit();
+revoke all on function public.enforce_brain_request_rate_limit() from public, anon, authenticated;
 
 create or replace function public.consume_brain_request()
 returns boolean

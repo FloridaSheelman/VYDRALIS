@@ -9,7 +9,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 
-app = FastAPI(title="VYDRALIS Private Brain Runtime", version="0.1.0")
+app = FastAPI(title="VYDRALIS Private Brain Runtime", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
 ALLOWED_CATEGORIES = {"profile", "preference", "goal", "project", "fact", "instruction"}
 generation_verified = False
 

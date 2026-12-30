@@ -1,0 +1,34 @@
+# VYDRALIS LANGUAGE
+
+## Stage 4 — multilingual foundation
+
+The first implementation establishes a deterministic locale runtime for the web client.
+
+### Enabled UI locales
+- English (`en`)
+- Russian (`ru`)
+- Tajik (`tg`)
+
+These are the only locales currently backed by complete landing-page dictionaries. The runtime does not label an untranslated locale as supported.
+
+### Runtime behavior
+- Detects the first supported locale in the browser's `navigator.languages` preference list.
+- Uses a saved user choice before browser detection.
+- Normalizes regional tags such as `ru-RU` and `tg-TJ` to their base locale.
+- Falls back to English for unsupported or malformed locale tags.
+- Sets both `<html lang>` and `<html dir>`.
+- Persists explicit selection in `localStorage`.
+- Emits `vydralis:language-change` with the resolved locale and direction.
+
+### Current limits
+- The workspace, authentication modal and memory controls still contain untranslated strings.
+- Arabic and other right-to-left locales are not enabled until their dictionaries and layout checks exist.
+- No automatic machine translation is used; this avoids silently displaying unreliable translations.
+- The 100+ language target is a roadmap goal, not a current capability.
+
+### Next implementation work
+1. Move all user-visible strings into locale dictionaries.
+2. Translate workspace, authentication, profile, memory and error states.
+3. Add locale-aware date, number and plural formatting using `Intl`.
+4. Add reviewed translations for additional languages, including RTL layout tests.
+5. Persist the selected locale to the authenticated user profile and synchronize across devices.

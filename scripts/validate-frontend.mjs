@@ -37,6 +37,8 @@ assert.match(app, /Show archived/, "Archived-memory filter must be present in th
 const workspaceI18n = await readFile(new URL("../web/workspace-i18n.js", import.meta.url), "utf8");
 assert.ok(html.includes("./workspace-i18n.js"), "Workspace localization must load before app.js");
 assert.match(app, /VYDRALIS_WORKSPACE_I18N/, "App must call the workspace localization runtime");
+assert.match(app, /formatDate\(m\.created_at/, "Conversation timestamps must use the locale formatter");
+assert.ok(!app.includes('<option value="es">') && !app.includes('<option value="fr">') && !app.includes('<option value="ar">'), "Profile must not offer untranslated locales");
 for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);
 assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be localized");
 assert.match(workspaceI18n, /composerPlaceholder/, "Workspace composer must be localized");

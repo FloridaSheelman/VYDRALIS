@@ -175,6 +175,48 @@ export default {
         return json(request, env, { error: "VYDRALIS Brain inference runtime is not connected yet" }, 503);
       }
 
+      // Load a small ranked set of this user's active long-term memories.
+      // The user's access token keeps Supabase RLS in force; no service key is used.
+      let memories: Array<{ key: string; category: string; content: string; importance: number }> = [];
+      try {
+        const memoryUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
+        memoryUrl.searchParams.set("select", "memory_key,category,content,importance");
+        memoryUrl.searchParams.set("user_id", `eq.${user.id}`);
+        memoryUrl.searchParams.set("is_active", "eq.true");
+        memoryUrl.searchParams.set("order", "importance.desc,updated_at.desc");
+        memoryUrl.searchParams.set("limit", "10");
+        const memoryResponse = await fetch(memoryUrl, {
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            authorization: `Bearer ${token}`,
+            accept: "application/json",
+          },
+        });
+        if (!memoryResponse.ok) {
+          return json(request, env, { error: "Could not load user memory" }, 502);
+        }
+        const rows = await memoryResponse.json() as Array<{
+          memory_key?: unknown; category?: unknown; content?: unknown; importance?: unknown;
+        }>;
+        let totalMemoryChars = 0;
+        for (const row of rows) {
+          if (typeof row.memory_key !== "string" || typeof row.category !== "string" ||
+              typeof row.content !== "string" || !row.content.trim()) continue;
+          const content = row.content.slice(0, 1200);
+          if (totalMemoryChars + content.length > 6000) continue;
+          memories.push({
+            key: row.memory_key.slice(0, 120),
+            category: row.category.slice(0, 40),
+            content,
+            importance: typeof row.importance === "number"
+              ? Math.max(1, Math.min(5, Math.trunc(row.importance))) : 3,
+          });
+          totalMemoryChars += content.length;
+        }
+      } catch {
+        return json(request, env, { error: "Could not load user memory" }, 502);
+      }
+
       let runtimeUrl: URL;
       try {
         runtimeUrl = new URL("/v1/generate", env.BRAIN_RUNTIME_URL);
@@ -195,6 +237,7 @@ export default {
           body: JSON.stringify({
             input: message,
             messages: contextMessages,
+            memories,
             conversation_id: conversationId,
             user_id: user.id,
           }),

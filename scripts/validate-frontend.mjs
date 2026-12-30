@@ -49,8 +49,9 @@ const workspaceI18n = await readFile(new URL("../web/workspace-i18n.js", import.
 assert.ok(html.includes("./workspace-i18n.js"), "Workspace localization must load before app.js");
 assert.match(app, /VYDRALIS_WORKSPACE_I18N/, "App must call the workspace localization runtime");
 assert.match(app, /formatDate\(m\.created_at/, "Conversation timestamps must use the locale formatter");
-assert.ok(!app.includes('<option value="es">') && !app.includes('<option value="fr">') && !app.includes('<option value="ar">'), "Profile must not offer untranslated locales");
+assert.ok(app.includes('<option value="es">Español</option>') && app.includes('<option value="fr">Français</option>') && !app.includes('<option value="ar">'), "Profile must offer only translated locales");
 for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);
+assert.ok(workspaceI18n.includes('"es":{') && workspaceI18n.includes('"fr":{'), "Spanish and French workspace dictionaries must be present");
 assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be localized");
 assert.match(workspaceI18n, /memorySuggestionPending/, "Pending suggestion notice must be localized");
 assert.match(workspaceI18n, /memorySuggestionsNote/, "Memory consent explanation must be localized");

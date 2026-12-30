@@ -26,7 +26,11 @@ Headers:
 Body:
 ```json
 {
-  "input": "User message",
+  "input": "Latest user message",
+  "messages": [
+    { "role": "user", "content": "Earlier user message" },
+    { "role": "assistant", "content": "Earlier assistant response" }
+  ],
   "conversation_id": "UUID",
   "user_id": "UUID"
 }
@@ -58,7 +62,7 @@ Requires `Authorization: Bearer <Supabase access token>` and JSON:
 }
 ```
 
-Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned.
+Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. It then retrieves up to 12 recent messages from that same conversation, scoped to the same user and protected by Supabase RLS. The context is sent oldest-first, with per-message and aggregate size limits. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned.
 
 ## Important current limitations
 

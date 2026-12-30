@@ -10,7 +10,8 @@ const migrations = [
   "20261231013000_use_rls_rate_limit_events.sql",
   "20261231020000_add_full_text_memory_retrieval.sql",
   "20261231021000_prune_brain_request_events.sql",
-  "20261231022000_add_case_insensitive_memory_key_indexes.sql"
+  "20261231022000_add_case_insensitive_memory_key_indexes.sql",
+  "20261231023000_multilingual_memory_search_fallback.sql"
 ];
 const migrationContents = await Promise.all(migrations.map(name =>
   readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")
@@ -38,6 +39,8 @@ assert.match(schema, /user_memory_suggestions_pending_key_uidx/);
 assert.match(schema, /user_memories_user_memory_key_ci_uidx/);
 assert.match(schema, /user_memory_suggestions_pending_key_ci_uidx/);
 assert.match(schema, /search_user_memories/);
+assert.match(schema, /pg_catalog\.strpos/);
+assert.match(migrationContents[8], /pg_catalog\.strpos/);
 assert.match(migrationContents[5], /websearch_to_tsquery/);
 assert.ok(migrationContents.every(Boolean), "All production migrations must exist");
 assert.match(migrationContents[2], /user_memory_suggestions_select_own/);

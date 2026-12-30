@@ -299,6 +299,25 @@ export default {
         return json(request, env, { error: "Could not verify memory suggestion consent" }, 502);
       }
 
+      // Read the user's saved locale preference as an optional generation hint.
+      let preferredLanguage: string | null = null;
+      try {
+        const profileUrl = new URL("/rest/v1/user_profiles", env.SUPABASE_URL);
+        profileUrl.searchParams.set("select", "preferred_language");
+        profileUrl.searchParams.set("id", `eq.${user.id}`);
+        profileUrl.searchParams.set("limit", "1");
+        const profileResponse = await fetch(profileUrl, {
+          headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}`, accept: "application/json" },
+        });
+        if (profileResponse.ok) {
+          const profileRows = await profileResponse.json() as Array<{ preferred_language?: unknown }>;
+          const candidate = profileRows[0]?.preferred_language;
+          if (typeof candidate === "string" && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(candidate)) preferredLanguage = candidate;
+        }
+      } catch {
+        // Fall back to the language used in the current message.
+      }
+
       let runtimeUrl: URL;
       try {
         runtimeUrl = new URL("/v1/generate", env.BRAIN_RUNTIME_URL);
@@ -327,6 +346,7 @@ export default {
             messages: contextMessages,
             memories,
             memory_suggestions_enabled: memorySuggestionsEnabled,
+            preferred_language: preferredLanguage,
             conversation_id: conversationId,
             user_id: user.id,
           }),

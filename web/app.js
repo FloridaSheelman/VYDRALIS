@@ -89,9 +89,55 @@
         if(data[(y*w+x)*4+3]>100&&Math.random()>.12)particles.push({x,y,ox:x,oy:y,phase:Math.random()*6.28,size:.65+Math.random()*1.35,seed:Math.random()*100});
       }
     };
+    let audioContext=null,analyser=null,audioSource=null,audioFrame=0,audioData=null;
     const voiceApi={
       setLevel(level){voiceLevel=Math.max(0,Math.min(1,Number(level)||0));},
-      setSpeaking(active){voiceActive=!!active;if(!voiceActive)voiceLevel=0;const label=$("brainState");if(label)label.textContent=voiceActive?"VOICE SIGNAL · ACTIVE":"LISTENING SPACE · IDLE";}
+      setSpeaking(active){voiceActive=!!active;if(!voiceActive)voiceLevel=0;const label=$("brainState");if(label)label.textContent=voiceActive?"VOICE SIGNAL · ACTIVE":"LISTENING SPACE · IDLE";},
+      async connectAudioStream(stream){
+        this.disconnectAudio();
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx||!stream)throw new Error("Audio analysis is not supported in this browser.");
+        audioContext=new AudioCtx();analyser=audioContext.createAnalyser();analyser.fftSize=256;
+        audioData=new Uint8Array(analyser.frequencyBinCount);
+        audioSource=audioContext.createMediaStreamSource(stream);audioSource.connect(analyser);
+        this.setSpeaking(true);
+        const sample=()=>{
+          if(!analyser)return;
+          analyser.getByteTimeDomainData(audioData);
+          let sum=0;for(let i=0;i<audioData.length;i++){const v=(audioData[i]-128)/128;sum+=v*v;}
+          this.setLevel(Math.min(1,Math.sqrt(sum/audioData.length)*4.5));
+          audioFrame=requestAnimationFrame(sample);
+        };sample();
+      },
+      async connectAudioElement(element){
+        this.disconnectAudio();
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx||!element)throw new Error("Audio analysis is not supported in this browser.");
+        audioContext=new AudioCtx();analyser=audioContext.createAnalyser();analyser.fftSize=256;
+        audioData=new Uint8Array(analyser.frequencyBinCount);
+        audioSource=audioContext.createMediaElementSource(element);
+        audioSource.connect(analyser);analyser.connect(audioContext.destination);
+        await audioContext.resume();this.setSpeaking(true);
+        const sample=()=>{
+          if(!analyser)return;
+          analyser.getByteTimeDomainData(audioData);
+          let sum=0;for(let i=0;i<audioData.length;i++){const v=(audioData[i]-128)/128;sum+=v*v;}
+          this.setLevel(Math.min(1,Math.sqrt(sum/audioData.length)*4.5));
+          audioFrame=requestAnimationFrame(sample);
+        };sample();
+      },
+      bindUtterance(utterance){
+        utterance.addEventListener("start",()=>this.setSpeaking(true));
+        utterance.addEventListener("end",()=>this.setSpeaking(false));
+        utterance.addEventListener("error",()=>this.setSpeaking(false));
+        return utterance;
+      },
+      disconnectAudio(){
+        if(audioFrame)cancelAnimationFrame(audioFrame);
+        audioFrame=0;analyser=null;audioData=null;audioSource=null;
+        if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}
+        this.setSpeaking(false);
+      }
     };
     window.VYDRALIS_BRAIN=voiceApi;
     window.addEventListener("vydralis:voice",e=>{const d=e.detail||{};if(typeof d.active==="boolean")voiceApi.setSpeaking(d.active);if(typeof d.level==="number")voiceApi.setLevel(d.level);});

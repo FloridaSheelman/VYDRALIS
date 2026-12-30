@@ -22,7 +22,7 @@ These are the only locales currently backed by complete landing-page and workspa
 - Exposes `Intl`-based date, number, currency, and relative-time formatters. Formatting accepts any valid BCP 47 locale supported by the browser runtime (for example `es-ES`, `ar-EG`, `zh-CN`, and `hi-IN`), even when the UI translation pack is not enabled.
 
 ### Current limits
-- The landing page, authentication modal, workspace navigation, module descriptions, memory form and archive actions, profile form, memory states and Brain availability notices now have English, Russian and Tajik UI strings. Some detailed API errors and generated conversation labels remain English.
+- The landing page, authentication modal, workspace navigation, module descriptions, memory form and archive actions, profile form, memory states and Brain availability notices now have English, Russian and Tajik UI strings. Common Brain quota, runtime availability, timeout, session, memory-consent and database errors are localized; some less common detailed API errors and generated conversation labels remain English.
 - Arabic and other right-to-left locales are not enabled until their dictionaries and layout checks exist.
 - No automatic machine translation is used; this avoids silently displaying unreliable translations.
 - The UI translation target of 100+ languages is a roadmap goal, not a current capability. Locale-aware number/date formatting is broader because it delegates to the browser Intl implementation.

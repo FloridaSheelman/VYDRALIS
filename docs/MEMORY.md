@@ -52,7 +52,7 @@ Stores proposed records with source conversation, optional source message, categ
 
 ## Current limitations
 
-- RLS-scoped full-text retrieval uses PostgreSQL `websearch_to_tsquery` and a GIN index, with importance/recency fallback. This is lexical search, not semantic embedding search. Semantic retrieval and conflict resolution are not implemented. Proposal deduplication against active and pending memory keys is implemented.
+- RLS-scoped full-text retrieval uses PostgreSQL `websearch_to_tsquery` and a GIN index, with importance/recency fallback. This is lexical search, not semantic embedding search. Semantic retrieval and conflict resolution are not implemented. Proposal deduplication against active and pending memory keys is implemented, with case-insensitive unique indexes as a database backstop.
 - Suggestion generation requires a connected private runtime that honors `memory_suggestions_enabled`; it is not active in production until such a runtime is connected and verified.
 - The Brain gateway passes active memories to the private runtime, but the runtime and model weights are not connected yet.
 - A per-user opt-in preference defaults to off. The review queue and approval workflow are implemented; only proposal generation awaits the private inference runtime.

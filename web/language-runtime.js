@@ -9,7 +9,9 @@
     fr: Object.freeze({ name: "French", nativeName: "Français", direction: "ltr", intl: "fr-FR" }),
     de: Object.freeze({ name: "German", nativeName: "Deutsch", direction: "ltr", intl: "de-DE" }),
     pt: Object.freeze({ name: "Portuguese", nativeName: "Português", direction: "ltr", intl: "pt-BR" }),
-    zh: Object.freeze({ name: "Chinese (Simplified)", nativeName: "简体中文", direction: "ltr", intl: "zh-CN" })
+    zh: Object.freeze({ name: "Chinese (Simplified)", nativeName: "简体中文", direction: "ltr", intl: "zh-CN" }),
+    tr: Object.freeze({ name: "Turkish", nativeName: "Türkçe", direction: "ltr", intl: "tr-TR" }),
+    id: Object.freeze({ name: "Indonesian", nativeName: "Bahasa Indonesia", direction: "ltr", intl: "id-ID" })
   });
   const supported = Object.keys(catalog);
   const normalize = (value) => {

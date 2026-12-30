@@ -54,6 +54,11 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname === "/rest/v1/user_memory_settings") {
     return new Response(JSON.stringify([{ auto_suggestions_enabled: memoryConsent }]), { status: 200 });
   }
+  if (url.pathname === "/rest/v1/user_memory_suggestions" && init.method !== "POST") {
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
+    assert.equal(url.searchParams.get("status"), "eq.pending");
+    return new Response(JSON.stringify([{ memory_key: "already_pending" }]), { status: 200 });
+  }
   if (url.pathname === "/rest/v1/user_memory_suggestions" && init.method === "POST") {
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
     const proposals = JSON.parse(init.body);
@@ -113,7 +118,7 @@ globalThis.fetch = async (input, init = {}) => {
       { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
       { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
     ]);
-    return new Response(JSON.stringify({ output: "A real runtime response", memory_suggestions: [{ memory_key: "work_style", content: "Prefers concise technical answers", category: "preference", importance: 4 }, { memory_key: "", content: "invalid", category: "fact", importance: 3 }, { memory_key: "invalid_category", content: "ignore", category: "admin", importance: 5 }] }), { status: 200 });
+    return new Response(JSON.stringify({ output: "A real runtime response", memory_suggestions: [{ memory_key: "work_style", content: "Prefers concise technical answers", category: "preference", importance: 4 }, { memory_key: "language", content: "Duplicate active memory", category: "fact", importance: 3 }, { memory_key: "already_pending", content: "Duplicate pending proposal", category: "fact", importance: 3 }] }), { status: 200 });
   }
   throw new Error(`Unexpected mocked request: ${url}`);
 };

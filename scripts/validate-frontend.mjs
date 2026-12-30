@@ -5,6 +5,7 @@ import vm from "node:vm";
 const app = await readFile(new URL("../web/app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
 const config = await readFile(new URL("../web/config.js", import.meta.url), "utf8");
+const worker = await readFile(new URL("../src/index.ts", import.meta.url), "utf8");
 
 const helper = app.split("\n", 1)[0];
 assert.ok(helper.startsWith("window.escapeHtml"), "Global escapeHtml helper must be the first frontend statement");
@@ -32,7 +33,7 @@ assert.match(executableConfig, /SUPABASE_ANON_KEY:\s*["']sb_publishable_/,
 
 assert.match(app, /wsMemoryShowInactive/, "Memory workspace must expose archived-memory visibility");
 assert.match(app, /user_memory_settings/, "Memory suggestion consent must persist per user");
-assert.match(app, /search_user_memories/, "Brain gateway must use RLS-scoped memory retrieval");
+assert.match(worker, /search_user_memories/, "Brain gateway must use RLS-scoped memory retrieval");
 assert.match(app, /wsMemorySuggestions/, "Memory workspace must expose the opt-in control");
 assert.match(app, /auto_suggestions_enabled/, "Memory suggestion consent must be explicitly stored");
 assert.match(app, /user_memory_suggestions/, "Workspace must load user memory suggestions");

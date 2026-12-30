@@ -59,7 +59,7 @@ Expected response:
 }
 ```
 
-The runtime should return UTF-8 JSON and complete within 25 seconds. The Worker caps accepted input at 8,000 characters and returned output at 24,000 characters.
+The runtime should return UTF-8 JSON and complete within 25 seconds. The Worker caps accepted input at 8,000 characters and returned output at 24,000 characters. The Worker also enforces an atomic per-user quota of 20 Brain requests per minute through a Supabase RPC; quota checks fail closed if the database cannot verify them.
 
 ## Public API
 

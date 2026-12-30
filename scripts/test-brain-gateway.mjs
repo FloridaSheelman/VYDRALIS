@@ -31,6 +31,15 @@ globalThis.fetch = async (input, init = {}) => {
       { role: "user", content: "Earlier question" },
     ]), { status: 200 });
   }
+  if (url.pathname === "/rest/v1/user_memories") {
+    assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
+    assert.equal(url.searchParams.get("is_active"), "eq.true");
+    assert.equal(url.searchParams.get("limit"), "10");
+    return new Response(JSON.stringify([
+      { memory_key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
+      { memory_key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
+    ]), { status: 200 });
+  }
   if (url.pathname === "/v1/generate") {
     runtimeCalls++;
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
@@ -41,6 +50,10 @@ globalThis.fetch = async (input, init = {}) => {
       { role: "user", content: "Earlier question" },
       { role: "assistant", content: "Earlier answer" },
       { role: "user", content: "hello" },
+    ]);
+    assert.deepEqual(body.memories, [
+      { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
+      { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
     ]);
     return new Response(JSON.stringify({ output: "A real runtime response" }), { status: 200 });
   }

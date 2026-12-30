@@ -20,7 +20,7 @@ The Worker sends:
 
 `POST {BRAIN_RUNTIME_URL}/v1/generate`
 
-Every request includes `task: "chat"` and a `routing` object with policy `private_runtime_only`, requested capability `conversation`, and `external_providers_allowed: false`. This is a single private-runtime route, not yet a multi-model router. The status endpoint reports configuration only; it does not health-check the runtime.
+Every request includes `task: "chat"` and a `routing` object with policy `private_runtime_only`, requested capability `conversation`, and `external_providers_allowed: false`. This is a single private-runtime route, not yet a multi-model router. The status endpoint performs a 3-second authenticated HTTPS health probe against `GET /health`. It reports `responseGenerationAvailable: true` only when that probe succeeds; a passing health probe is still not a substitute for an authenticated end-to-end generation test.
 
 Headers:
 - `content-type: application/json`
@@ -61,7 +61,7 @@ The runtime should return UTF-8 JSON and complete within 25 seconds. The Worker 
 
 ### `GET /api/brain/status`
 
-Returns whether runtime settings are present. It does not disclose the runtime URL, token, model weights, or private configuration. A configured runtime is not considered operational until an end-to-end inference test passes.
+Checks whether runtime settings are present and, when configured, probes the private runtime's HTTPS `/health` endpoint with a 3-second timeout. It does not disclose the runtime URL, token, model weights, or private configuration. A healthy probe is necessary but not sufficient: an authenticated end-to-end generation test must also pass.
 
 ### `POST /api/brain/chat`
 

@@ -2,7 +2,7 @@
 
 ## Scope and current implementation
 
-The memory layer stores explicit, per-user facts, preferences, goals, project context, and instructions. It is not yet an automatic memory-extraction engine. Users control records through the authenticated workspace.
+The memory layer stores explicit, per-user facts, preferences, goals, project context, and instructions. It is not yet an automatic memory-extraction engine. Automatic extraction remains deliberately disabled until a private inference runtime exists and users can explicitly opt in and review proposed records. Users control records through the authenticated workspace.
 
 ## Table: public.user_memories
 

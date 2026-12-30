@@ -12,7 +12,15 @@ create policy "Users manage own profile" on public.user_profiles for all using (
 drop policy if exists "Users manage own conversations" on public.conversations;
 create policy "Users manage own conversations" on public.conversations for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 drop policy if exists "Users manage own messages" on public.messages;
-create policy "Users manage own messages" on public.messages for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "Users read own messages" on public.messages;
+drop policy if exists "Users add own messages to own conversations" on public.messages;
+drop policy if exists "Users delete own messages" on public.messages;
+create policy "Users read own messages" on public.messages for select to authenticated using (auth.uid() = user_id);
+create policy "Users add own messages to own conversations" on public.messages for insert to authenticated with check (
+  auth.uid() = user_id and role = 'user'
+  and exists (select 1 from public.conversations c where c.id = conversation_id and c.user_id = auth.uid())
+);
+create policy "Users delete own messages" on public.messages for delete to authenticated using (auth.uid() = user_id);
 create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path = '' as $$ begin insert into public.user_profiles (id, display_name) values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', '')); return new; end; $$;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();

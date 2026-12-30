@@ -55,6 +55,9 @@ jobs:
           python -m compileall -q runtime
           pytest -q runtime/test_main.py
 
+      - name: Validate private Brain Docker Compose configuration
+        run: docker compose --env-file runtime/.env.example -f runtime/compose.yaml config > /dev/null
+
       - name: Verify required frontend files
         run: |
           test -s web/index.html

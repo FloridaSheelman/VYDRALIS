@@ -20,12 +20,27 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     return new Response(JSON.stringify(mode === "owned" ? [{ id: conversationId }] : []), { status: 200 });
   }
+  if (url.pathname === "/rest/v1/messages") {
+    assert.equal(url.searchParams.get("conversation_id"), `eq.${conversationId}`);
+    assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
+    assert.equal(url.searchParams.get("limit"), "12");
+    return new Response(JSON.stringify([
+      { role: "user", content: "Earlier question" },
+      { role: "assistant", content: "Earlier answer" },
+      { role: "user", content: "hello" },
+    ]), { status: 200 });
+  }
   if (url.pathname === "/v1/generate") {
     runtimeCalls++;
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
     const body = JSON.parse(init.body);
     assert.equal(body.user_id, userId);
     assert.equal(body.conversation_id, conversationId);
+    assert.deepEqual(body.messages, [
+      { role: "user", content: "Earlier question" },
+      { role: "assistant", content: "Earlier answer" },
+      { role: "user", content: "hello" },
+    ]);
     return new Response(JSON.stringify({ output: "A real runtime response" }), { status: 200 });
   }
   throw new Error(`Unexpected mocked request: ${url}`);

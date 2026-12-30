@@ -85,5 +85,9 @@ assert.ok(localeApi.formatDate("2026-12-31", {}, "ru").length > 0);
 assert.ok(localeApi.formatNumber(12345.6, {}, "ru").length > 0);
 assert.ok(localeApi.formatCurrency(12.5, "USD", "en").includes("$"));
 assert.ok(localeApi.formatRelativeTime(-1, "day", "en").length > 0);
+assert.equal(localeApi.localeTag("es-ES"), "es-ES");
+assert.equal(localeApi.localeTag("ar-EG"), "ar-EG");
+assert.ok(localeApi.formatDate("2026-12-31", {}, "zh-CN").length > 0);
+assert.ok(localeApi.formatNumber(12345.6, {}, "hi-IN").length > 0);
 
 console.log("Frontend foundation checks passed.");

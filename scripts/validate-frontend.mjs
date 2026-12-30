@@ -56,6 +56,12 @@ const i18nSandbox = { window: {} };
 vm.runInNewContext(workspaceI18n, i18nSandbox);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ru"), /Лимит запросов к Brain/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Could not verify memory suggestion consent", "tg"), /Розигӣ барои хотира/);
+for (const locale of ["ru", "tg"]) {
+  const missingKeys = Object.keys(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages.en)
+    .filter(key => typeof i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key] !== "string"
+      || !i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key].trim());
+  assert.deepEqual(missingKeys, [], `Workspace locale ${locale} must not have missing translation keys`);
+}
 assert.match(workspaceI18n, /composerPlaceholder/, "Workspace composer must be localized");
 assert.match(workspaceI18n, /authSignupTitle/, "Authentication modal titles must be localized");
 assert.match(workspaceI18n, /memoryArchived/, "Memory state messages must be localized");

@@ -1,6 +1,6 @@
 # VYDRALIS Private Brain Runtime
 
-This is a self-hostable inference adapter. It runs a local GGUF model through **llama.cpp** and exposes the exact private API expected by the Cloudflare Worker. It does not call OpenAI, Gemini, Grok, or another hosted model API.
+This is a self-hostable inference adapter. It runs a local GGUF model through the pinned multi-architecture **llama.cpp server v1.2.0** image and exposes the exact private API expected by the Cloudflare Worker. It does not call OpenAI, Gemini, Grok, or another hosted model API.
 
 ## What it provides
 

@@ -20,7 +20,7 @@ The Worker sends:
 
 `POST {BRAIN_RUNTIME_URL}/v1/generate`
 
-Every request includes `task: "chat"` and a `routing` object with policy `private_runtime_only`, requested capability `conversation`, and `external_providers_allowed: false`. This is a single private-runtime route, not yet a multi-model router. The status endpoint performs a 3-second authenticated HTTPS health probe against `GET /health`. It reports `responseGenerationAvailable: true` only when that probe succeeds; a passing health probe is still not a substitute for an authenticated end-to-end generation test.
+Every request includes `task: "chat"` and a `routing` object with policy `private_runtime_only`, requested capability `conversation`, and `external_providers_allowed: false`. This is a single private-runtime route, not yet a multi-model router. The status endpoint performs a 3-second authenticated HTTPS health probe against `GET /health`. A passing health probe sets `runtimeHealthy: true`, but `responseGenerationAvailable` remains false and `generationVerified` remains false until a separate authenticated end-to-end generation test passes.
 
 Headers:
 - `content-type: application/json`
@@ -43,6 +43,7 @@ Body:
   "memories": [
     { "key": "language", "category": "preference", "content": "Reply in Russian", "importance": 5 }
   ],
+  "memory_suggestions_enabled": false,
   "conversation_id": "UUID",
   "user_id": "UUID"
 }
@@ -51,7 +52,10 @@ Body:
 Expected response:
 ```json
 {
-  "output": "Generated response"
+  "output": "Generated response",
+  "memory_suggestions": [
+    { "memory_key": "preferred_language", "content": "Prefers Russian", "category": "preference", "importance": 4 }
+  ]
 }
 ```
 
@@ -74,13 +78,15 @@ Requires `Authorization: Bearer <Supabase access token>` and JSON:
 }
 ```
 
-Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. It then retrieves up to 12 recent messages from that same conversation, scoped to the same user and protected by Supabase RLS. The conversation context is sent oldest-first, with per-message and aggregate size limits. The gateway also loads up to 10 active memories for the authenticated user, ordered by importance and recency, capped at 1,200 characters per memory and 6,000 characters total. Both queries use the user access token and RLS. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned. When `SUPABASE_SERVICE_ROLE_KEY` is configured, the Worker stores the assistant response in the verified user's conversation. The response includes `historySaved: true` only when the insert succeeds. Without the secret, inference can return a reply but history is not saved (`historySaved: false`).
+Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. It then retrieves up to 12 recent messages from that same conversation, scoped to the same user and protected by Supabase RLS. The conversation context is sent oldest-first, with per-message and aggregate size limits. The gateway also loads up to 10 active memories for the authenticated user, ordered by importance and recency, capped at 1,200 characters per memory and 6,000 characters total. It reads the per-user `user_memory_settings.auto_suggestions_enabled` flag with the user access token and fails closed if consent cannot be verified. When the flag is true, it sends `memory_suggestions_enabled: true` to the private runtime. The runtime may return up to three structured `memory_suggestions`; the Worker validates each proposal and writes it as `pending` using the server-only service-role secret. Suggestions are not automatically promoted to long-term memory. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned. When `SUPABASE_SERVICE_ROLE_KEY` is configured, the Worker stores the assistant response in the verified user's conversation. The response includes `historySaved: true` only when the insert succeeds, plus `memorySuggestionsPending` with the number of proposals saved for user review. Without the secret, inference can return a reply but history is not saved (`historySaved: false`).
 
 ## Memory integration status
 
 A separate `public.user_memories` table now stores user-owned long-term memory records with row-level security. The Brain gateway now loads up to 10 active memories for the authenticated user and passes them to the runtime in a separate `memories` array. See `docs/MEMORY.md`.
 
 ## Important current limitations
+
+- Memory suggestion generation is consent-gated and implemented in the gateway, but it only runs when the private runtime is connected and returns the documented structured `memory_suggestions` array. The user must approve each suggestion before it becomes a saved memory.
 
 - The inference runtime and model weights are not connected yet.
 - Assistant history persistence is implemented in the Worker, but requires the `SUPABASE_SERVICE_ROLE_KEY` Worker secret and post-deployment verification.

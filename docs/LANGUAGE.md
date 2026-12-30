@@ -38,7 +38,7 @@ These are the only locales currently backed by complete landing-page and workspa
 
 ### Current limits
 - The landing page, authentication modal, workspace navigation, module descriptions, memory form and archive actions, profile form, memory states and Brain availability notices now have complete English, Russian, Tajik, Spanish, French, German, Portuguese, Simplified Chinese, Turkish, Indonesian, Japanese, Korean, Hindi, Italian and Dutch UI dictionaries. Common Brain quota, runtime availability, timeout, session, memory-consent and database errors are localized; some less common detailed API errors and generated conversation labels remain English.
-- Arabic and other right-to-left locales are not enabled until their dictionaries and layout checks exist.
+- Arabic and Hebrew have right-to-left dictionaries and layout rules. Other RTL locales remain unavailable until their dictionaries and layout checks exist.
 - No automatic machine translation is used; this avoids silently displaying unreliable translations.
 - The UI translation target of 100+ languages is a roadmap goal, not a current capability. Locale-aware number/date formatting is broader because it delegates to the browser Intl implementation.
 

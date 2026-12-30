@@ -31,6 +31,9 @@ Body:
     { "role": "user", "content": "Earlier user message" },
     { "role": "assistant", "content": "Earlier assistant response" }
   ],
+  "memories": [
+    { "key": "language", "category": "preference", "content": "Reply in Russian", "importance": 5 }
+  ],
   "conversation_id": "UUID",
   "user_id": "UUID"
 }
@@ -62,11 +65,11 @@ Requires `Authorization: Bearer <Supabase access token>` and JSON:
 }
 ```
 
-Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. It then retrieves up to 12 recent messages from that same conversation, scoped to the same user and protected by Supabase RLS. The context is sent oldest-first, with per-message and aggregate size limits. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned.
+Before forwarding, the Worker verifies the Supabase session and confirms that the conversation belongs to the authenticated user. It then retrieves up to 12 recent messages from that same conversation, scoped to the same user and protected by Supabase RLS. The conversation context is sent oldest-first, with per-message and aggregate size limits. The gateway also loads up to 10 active memories for the authenticated user, ordered by importance and recency, capped at 1,200 characters per memory and 6,000 characters total. Both queries use the user access token and RLS. Requests without a configured private runtime return HTTP 503; no placeholder or fabricated AI response is returned.
 
 ## Memory integration status
 
-A separate `public.user_memories` table now stores user-owned long-term memory records with row-level security. The Brain gateway does not yet load these records or pass them to the inference runtime; that is the next integration step. See `docs/MEMORY.md`.
+A separate `public.user_memories` table now stores user-owned long-term memory records with row-level security. The Brain gateway now loads up to 10 active memories for the authenticated user and passes them to the runtime in a separate `memories` array. See `docs/MEMORY.md`.
 
 ## Important current limitations
 

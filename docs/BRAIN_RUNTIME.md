@@ -60,7 +60,7 @@ Expected response:
 }
 ```
 
-The runtime should return UTF-8 JSON and complete within 25 seconds. The Worker caps accepted input at 8,000 characters and returned output at 24,000 characters. The Worker also enforces an atomic per-user quota of 20 Brain requests per minute using append-only, RLS-protected request events and a transaction-locked database trigger. Users can insert only their own event timestamp is database-generated; they cannot update or delete events. Quota checks fail closed if the database cannot verify them.
+The runtime should return UTF-8 JSON and complete within 25 seconds. The Worker caps accepted input at 8,000 characters and returned output at 24,000 characters. The Worker also enforces an atomic per-user quota of 20 Brain requests per minute using append-only, RLS-protected request events and a transaction-locked database trigger. Users can insert only their own events; timestamps are database-generated, and users cannot update or delete events. Old events are pruned after one day. Quota checks fail closed if the database cannot verify them.
 
 ## Public API
 

@@ -31,6 +31,8 @@ assert.match(schema, /prune_brain_request_events/);
 assert.match(migrationContents[6], /prune_brain_request_events/);
 assert.match(schema, /user_memories_search_vector_idx/);
 assert.match(schema, /user_memory_suggestions_pending_key_uidx/);
+assert.match(schema, /user_memories_user_memory_key_ci_uidx/);
+assert.match(schema, /user_memory_suggestions_pending_key_ci_uidx/);
 assert.match(schema, /search_user_memories/);
 assert.match(migrationContents[5], /websearch_to_tsquery/);
 assert.ok(migrationContents.every(Boolean), "All production migrations must exist");

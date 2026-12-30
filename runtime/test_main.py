@@ -135,6 +135,16 @@ def test_model_router_rejects_external_model_providers(monkeypatch):
     assert error.value.status_code == 500
 
 
+def test_model_router_rejects_public_host_even_if_allowlisted(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("LLAMA_CODE_URL", "http://api.openai.com/v1")
+    monkeypatch.setenv("PRIVATE_MODEL_HOSTS", "api.openai.com")
+    with pytest.raises(HTTPException) as error:
+        model_endpoint("code")
+    assert error.value.status_code == 500
+
+
 def test_model_router_accepts_allowlisted_local_code_service(monkeypatch):
     monkeypatch.setenv("LLAMA_CODE_URL", "http://llama-code:8080")
     assert model_endpoint("code") == "http://llama-code:8080"

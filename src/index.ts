@@ -63,18 +63,44 @@ export default {
 
     if (url.pathname === "/api/brain/status" && request.method === "GET") {
       const configured = Boolean(env.BRAIN_RUNTIME_URL && env.BRAIN_RUNTIME_TOKEN);
+      let runtimeHealthy = false;
+      let runtimeState = configured ? "unhealthy" : "not_configured";
+      if (configured) {
+        try {
+          const healthUrl = new URL("/health", env.BRAIN_RUNTIME_URL);
+          if (healthUrl.protocol !== "https:") throw new Error("HTTPS required");
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 3000);
+          try {
+            const health = await fetch(healthUrl, {
+              headers: { authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`, accept: "application/json" },
+              signal: controller.signal,
+            });
+            runtimeHealthy = health.ok;
+            runtimeState = health.ok ? "healthy" : "unhealthy";
+          } finally {
+            clearTimeout(timeout);
+          }
+        } catch {
+          runtimeHealthy = false;
+          runtimeState = "unhealthy";
+        }
+      }
       return json(request, env, {
         service: "VYDRALIS BRAIN",
-        status: configured ? "runtime_configured" : "runtime_not_configured",
+        status: runtimeHealthy ? "runtime_healthy" : configured ? "runtime_unhealthy" : "runtime_not_configured",
         runtimeConfigured: configured,
-        runtimeState: configured ? "configured_not_health_checked" : "not_configured",
-        responseGenerationAvailable: false,
+        runtimeHealthy,
+        runtimeState,
+        responseGenerationAvailable: runtimeHealthy,
         routingPolicy: "private_runtime_only",
         externalProvidersAllowed: false,
         historyPersistenceConfigured: Boolean(env.SUPABASE_SERVICE_ROLE_KEY),
-        note: configured
-          ? "Private inference runtime is configured; end-to-end verification is still required."
-          : "No private inference runtime is connected. VYDRALIS will not fabricate AI responses.",
+        note: runtimeHealthy
+          ? "Private inference runtime health check passed; an authenticated end-to-end generation test is still required."
+          : configured
+            ? "Private inference runtime did not pass its health check. AI responses remain unavailable."
+            : "No private inference runtime is connected. VYDRALIS will not fabricate AI responses.",
       });
     }
 

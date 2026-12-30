@@ -157,18 +157,16 @@ export default {
         }
         const rows = await contextResponse.json() as Array<{ role?: unknown; content?: unknown }>;
         let totalChars = 0;
-        contextMessages = rows
-          .filter((row): row is { role: "user" | "assistant"; content: string } =>
-            (row.role === "user" || row.role === "assistant") &&
-            typeof row.content === "string" && row.content.length > 0
-          )
-          .map((row) => {
-            const content = row.content.slice(0, 8000);
-            totalChars += content.length;
-            return { role: row.role, content };
-          })
-          .filter(() => totalChars <= 24000)
-          .reverse();
+        const selected: Array<{ role: "user" | "assistant"; content: string }> = [];
+        for (const row of rows) {
+          if ((row.role !== "user" && row.role !== "assistant") ||
+              typeof row.content !== "string" || !row.content.length) continue;
+          const content = row.content.slice(0, 8000);
+          if (totalChars + content.length > 24000) continue;
+          selected.push({ role: row.role, content });
+          totalChars += content.length;
+        }
+        contextMessages = selected.reverse();
       } catch {
         return json(request, env, { error: "Could not load conversation context" }, 502);
       }

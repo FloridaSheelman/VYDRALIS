@@ -218,5 +218,13 @@ def test_generate_uses_qwen_reasoning_settings_and_returns_only_final_content(mo
     assert captured["body"]["presence_penalty"] == 1.5
     assert captured["body"]["reasoning_format"] == "deepseek"
     assert captured["body"]["chat_template_kwargs"] == {"enable_thinking": True}
+    schema_wrapper = captured["body"]["response_format"]["json_schema"]
+    assert schema_wrapper["strict"] is True
+    assert schema_wrapper["schema"]["required"] == ["output", "memory_suggestions"]
+    suggestion_schema = schema_wrapper["schema"]["properties"]["memory_suggestions"]
+    assert suggestion_schema["maxItems"] == 3
+    assert suggestion_schema["items"]["properties"]["category"]["enum"] == [
+        "profile", "preference", "goal", "project", "fact", "instruction"
+    ]
     assert "reasoning_content" not in response.json()
     assert brain_runtime.generation_verified is True

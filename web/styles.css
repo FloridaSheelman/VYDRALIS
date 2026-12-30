@@ -63,3 +63,6 @@ html[dir="rtl"] .workspace-composer textarea{direction:rtl;text-align:right}
 html[dir="rtl"] .workspace-profile,html[dir="rtl"] .ws-memory{direction:rtl;text-align:right}
 html[dir="rtl"] .workspace-profile input,html[dir="rtl"] .workspace-profile select,html[dir="rtl"] .ws-memory input,html[dir="rtl"] .ws-memory select,html[dir="rtl"] .ws-memory textarea{direction:rtl;text-align:right}
 html[dir="rtl"] .ws-memory-item-top,html[dir="rtl"] .ws-memory-actions{direction:rtl}
+
+html[dir="rtl"] .auth-modal input,html[dir="rtl"] .auth-modal label{direction:rtl;text-align:right}
+html[dir="rtl"] .auth-tabs{direction:rtl}

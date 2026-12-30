@@ -1,12 +1,10 @@
 (() => {
   "use strict";
 
-  // Only locales with complete first-party UI dictionaries are enabled here.
-  // The registry is intentionally explicit: unsupported locales fall back to English.
   const catalog = Object.freeze({
-    en: Object.freeze({ name: "English", nativeName: "English", direction: "ltr" }),
-    ru: Object.freeze({ name: "Russian", nativeName: "Русский", direction: "ltr" }),
-    tg: Object.freeze({ name: "Tajik", nativeName: "Тоҷикӣ", direction: "ltr" })
+    en: Object.freeze({ name: "English", nativeName: "English", direction: "ltr", intl: "en-US" }),
+    ru: Object.freeze({ name: "Russian", nativeName: "Русский", direction: "ltr", intl: "ru-RU" }),
+    tg: Object.freeze({ name: "Tajik", nativeName: "Тоҷикӣ", direction: "ltr", intl: "tg-TJ" })
   });
   const supported = Object.keys(catalog);
   const normalize = (value) => {
@@ -24,6 +22,7 @@
     return "en";
   };
   const initial = () => normalize(localStorage.getItem("vydralis_lang")) || detect();
+  const localeTag = (value) => catalog[normalize(value) || "en"].intl;
   const apply = (value) => {
     const locale = normalize(value) || "en";
     const direction = catalog[locale].direction;
@@ -35,13 +34,32 @@
     }));
     return locale;
   };
+  const formatDate = (value, options = {}, locale = initial()) => {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat(localeTag(locale), options).format(date);
+  };
+  const formatNumber = (value, options = {}, locale = initial()) => {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "";
+    return new Intl.NumberFormat(localeTag(locale), options).format(number);
+  };
+  const formatCurrency = (value, currency = "USD", locale = initial()) => {
+    const number = Number(value);
+    if (!Number.isFinite(number) || !/^[A-Z]{3}$/.test(String(currency))) return "";
+    return new Intl.NumberFormat(localeTag(locale), {
+      style: "currency", currency
+    }).format(number);
+  };
+  const formatRelativeTime = (value, unit = "day", locale = initial()) => {
+    const number = Number(value);
+    const allowed = new Set(["year", "quarter", "month", "week", "day", "hour", "minute", "second"]);
+    if (!Number.isFinite(number) || !allowed.has(unit)) return "";
+    return new Intl.RelativeTimeFormat(localeTag(locale), { numeric: "auto" }).format(number, unit);
+  };
 
   window.VYDRALIS_LANGUAGE = Object.freeze({
-    catalog,
-    supported: Object.freeze(supported),
-    normalize,
-    detect,
-    initial,
-    apply
+    catalog, supported: Object.freeze(supported), normalize, detect, initial, apply,
+    localeTag, formatDate, formatNumber, formatCurrency, formatRelativeTime
   });
 })();

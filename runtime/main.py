@@ -9,6 +9,8 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 
+from model_router import model_endpoint, model_name
+
 app = FastAPI(title="VYDRALIS Private Brain Runtime", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
 ALLOWED_CATEGORIES = {"profile", "preference", "goal", "project", "fact", "instruction"}
 generation_verified = False
@@ -30,7 +32,7 @@ class MemoryItem(BaseModel):
 
 class GenerateRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    task: Literal["chat"]
+    task: Literal["chat", "code", "translate"]
     input: str = Field(min_length=1, max_length=8000)
     messages: list[ChatMessage] = Field(default_factory=list, max_length=12)
     memories: list[MemoryItem] = Field(default_factory=list, max_length=10)
@@ -79,6 +81,12 @@ def build_messages(payload: GenerateRequest) -> list[dict[str, str]]:
         "Existing user memory context (JSON): "
         + json.dumps(memory_context, ensure_ascii=False)
     )
+    task_instruction = {
+        "chat": "Answer the user directly and accurately.",
+        "code": "Act as a careful software engineer. Provide secure, correct code and explain important trade-offs.",
+        "translate": "Translate faithfully into the preferred response locale while preserving meaning and formatting.",
+    }[payload.task]
+    system_prompt += "\nTask mode: " + task_instruction
     system_prompt += "\nPreferred response locale: " + (payload.preferred_language or "infer from the latest user message")
     messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
     context = [item.model_dump() for item in payload.messages]
@@ -131,7 +139,7 @@ def parse_generation(raw: str, suggestions_enabled: bool) -> dict:
 @app.get("/health")
 async def health(authorization: str | None = Header(default=None)) -> dict:
     require_runtime_token(authorization)
-    base_url = os.getenv("LLAMA_CPP_URL", "http://llama:8080").rstrip("/")
+    base_url = model_endpoint("chat")
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
             response = await client.get(f"{base_url}/health")
@@ -149,9 +157,9 @@ async def generate(
     authorization: str | None = Header(default=None),
 ) -> dict:
     require_runtime_token(authorization)
-    base_url = os.getenv("LLAMA_CPP_URL", "http://llama:8080").rstrip("/")
+    base_url = model_endpoint(payload.task)
     request_body = {
-        "model": "local-model",
+        "model": model_name(payload.task),
         "messages": build_messages(payload),
         "temperature": 0.65,
         "top_p": 0.9,

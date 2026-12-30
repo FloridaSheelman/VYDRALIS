@@ -20,6 +20,8 @@ The Worker sends:
 
 `POST {BRAIN_RUNTIME_URL}/v1/generate`
 
+Every request includes `task: "chat"` and a `routing` object with policy `private_runtime_only`, requested capability `conversation`, and `external_providers_allowed: false`. This is a single private-runtime route, not yet a multi-model router. The status endpoint reports configuration only; it does not health-check the runtime.
+
 Headers:
 - `content-type: application/json`
 - `authorization: Bearer <BRAIN_RUNTIME_TOKEN>`
@@ -27,6 +29,12 @@ Headers:
 Body:
 ```json
 {
+  "task": "chat",
+  "routing": {
+    "policy": "private_runtime_only",
+    "requested_capability": "conversation",
+    "external_providers_allowed": false
+  },
   "input": "Latest user message",
   "messages": [
     { "role": "user", "content": "Earlier user message" },

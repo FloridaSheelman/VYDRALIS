@@ -61,9 +61,9 @@ Not complete:
 - Supabase memory/rate-limit schema, indexes and search functions are deployed and inspected.
 - Supabase security advisor has no new application security findings; the remaining leaked-password-protection recommendation is a paid-tier feature and has not been enabled.
 - GitHub Actions validates TypeScript, frontend behavior, Brain gateway tests, database schema, Python runtime tests and a Cloudflare Worker dry-run.
-- Cloudflare production deployment is a manual GitHub Actions workflow and has not been triggered.
+- Cloudflare production deployment is a manual GitHub Actions workflow and has not been triggered. It requires GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - Production Worker environment secrets still need to be confirmed: `SUPABASE_SERVICE_ROLE_KEY`, `BRAIN_RUNTIME_URL`, and `BRAIN_RUNTIME_TOKEN`.
-- The private inference host and model weights still need provisioning.
+- The private inference host and model weights still need provisioning. A domain-free Cloudflare Quick Tunnel profile is available for temporary testing; its URL changes after a restart.
 
 ## Completion rule
 

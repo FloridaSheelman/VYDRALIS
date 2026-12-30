@@ -291,7 +291,9 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
       const response=await fetch(cfg.API_URL.replace(/\/$/,"")+"/api/brain/status",{cache:"no-store"});
       const status=await response.json().catch(()=>({}));
       notice.textContent=status.runtimeConfigured
-        ? "Private VYDRALIS inference runtime is configured. Replies are temporary until conversation persistence is enabled."
+        ? (status.historyPersistenceConfigured
+          ? "Private VYDRALIS inference is configured. Assistant history saving is enabled in the Worker; live persistence is confirmed per reply."
+          : "Private VYDRALIS inference is configured, but assistant replies will not be saved to history until the server-side persistence secret is configured.")
         : "VYDRALIS BRAIN is not connected yet. Your messages are saved; AI replies are unavailable until the private inference runtime is connected.";
     }catch{
       notice.textContent="VYDRALIS BRAIN status is unavailable. Your messages can still be saved.";
@@ -310,7 +312,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     bubble.className="workspace-message";
     bubble.textContent=String(result.reply||"");
     const label=document.createElement("small");
-    label.textContent="VYDRALIS";
+    label.textContent=result.historySaved===true?"VYDRALIS · saved":"VYDRALIS · not saved to history";
     bubble.appendChild(label);
     $("wsMessages").appendChild(bubble);
     $("wsMessages").scrollTop=$("wsMessages").scrollHeight;

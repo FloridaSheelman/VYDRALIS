@@ -1,23 +1,37 @@
 # VYDRALIS
 
-Global multilingual AI platform foundation.
+A multilingual AI platform foundation, developed in stages.
 
 ## Repository layout
-- `web/` — responsive landing page and Supabase Auth starter.
+
+- `web/` — static mobile-first web experience for Cloudflare Pages.
 - `src/index.ts` — Cloudflare Worker API foundation.
-- `supabase/schema.sql` — initial PostgreSQL schema and row-level security.
-- `CLOUDFLARE_DEPLOY.md` — deployment and configuration instructions.
+- `supabase/schema.sql` — PostgreSQL schema and row-level security policies.
 
-## Current status
-The website foundation and account UI are implemented. Authentication becomes active after configuring `web/config.js` with a Supabase project URL and publishable/anon key, then applying `supabase/schema.sql`.
+## Current foundation
 
-AI modules are roadmap items and are not yet connected to a model runtime. No generated assistant responses are simulated.
+- Supabase Auth email/password integration.
+- Per-user profile and conversation storage.
+- Row-level security for private user data.
+- Cloudflare Worker health and authenticated profile endpoints.
+- Responsive English/Russian/Tajik landing page.
 
-## Preview deployment
-Connect this repository to Cloudflare Pages:
-- Production branch: `main`
-- Framework preset: `None`
-- Build command: `exit 0`
-- Build output directory: `web`
+The Brain/model runtime is not connected. The product does not fabricate AI responses.
 
-See [CLOUDFLARE_DEPLOY.md](./CLOUDFLARE_DEPLOY.md) for the full setup.
+## Deploy the website
+
+See [web/README.md](web/README.md). Cloudflare Pages settings: production branch `main`, build output directory `web`, no build command required.
+
+## Deploy the Worker API
+
+The Worker is configured in `wrangler.toml`. Configure these values in Cloudflare Worker settings; do not commit secrets:
+
+- `SUPABASE_URL` — Supabase project URL.
+- `SUPABASE_ANON_KEY` — Supabase publishable/anon key.
+- `PUBLIC_SITE_URL` — exact deployed Pages origin, e.g. `https://<project>.pages.dev`.
+
+The API currently exposes `GET /health` and authenticated `GET /api/me`. Its CORS policy only allows the exact configured site origin.
+
+## Security
+
+Never commit service-role keys, database passwords, JWT secrets, or other server secrets. Browser code may contain only the Supabase publishable key; database RLS is the access-control boundary.

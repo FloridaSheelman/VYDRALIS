@@ -47,12 +47,19 @@ This is a CPU-only starter host. The Qwen3 0.6B Q4 model is small enough to test
    cp .env.example .env
    ```
 
-7. Generate a strong runtime token with `openssl rand -hex 32` and replace the placeholder in `.env` using `nano .env`. Create a Cloudflare Tunnel in the Cloudflare dashboard, route a dedicated hostname to `http://runtime:8000`, and copy its token into `CLOUDFLARE_TUNNEL_TOKEN`. Keep the tunnel token and runtime token private.
-8. Start the private runtime and tunnel:
+7. Generate a strong runtime token with `openssl rand -hex 32` and replace the placeholder in `.env` using `nano .env`. Keep the runtime token private.
+
+   - **No domain available (temporary testing):** use the Cloudflare Quick Tunnel profile. It needs no Cloudflare account token and creates a temporary `trycloudflare.com` URL.
+   - **Custom domain available (stable tunnel):** create a named Cloudflare Tunnel in the dashboard, route a dedicated hostname to `http://runtime:8000`, and copy its token into `CLOUDFLARE_TUNNEL_TOKEN`.
+
+8. Start the private runtime. For a temporary Quick Tunnel:
 
    ```sh
-   sudo docker compose --env-file .env -f compose.yaml --profile tunnel up -d --build
+   sudo docker compose --env-file .env -f compose.yaml --profile quick-tunnel up -d --build
+   sudo docker compose --env-file .env -f compose.yaml logs cloudflared-quick
    ```
+
+   Copy the generated `https://....trycloudflare.com` URL. If you have a named tunnel instead, use `--profile tunnel` and the token in `.env`. Quick Tunnel URLs change when the tunnel restarts; update `BRAIN_RUNTIME_URL` in Worker secrets whenever that happens.
 
 9. In Cloudflare Worker secrets, set:
    - `BRAIN_RUNTIME_URL` to the HTTPS tunnel hostname.

@@ -287,7 +287,7 @@ export default {
           });
           totalMemoryChars += content.length;
         }
-      } catch {catch {
+      } catch {
         return json(request, env, { error: "Could not load user memory" }, 502);
       }
 

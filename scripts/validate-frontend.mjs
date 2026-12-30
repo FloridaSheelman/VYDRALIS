@@ -30,4 +30,8 @@ assert.ok(
 assert.match(executableConfig, /SUPABASE_ANON_KEY:\s*["']sb_publishable_/,
   "Browser config must use a Supabase publishable key");
 
+assert.match(app, /wsMemoryShowInactive/, "Memory workspace must expose archived-memory visibility");
+assert.match(app, /data-memory-toggle/, "Memory workspace must support archive and restore actions");
+assert.match(html, /Show archived/, "Archived-memory filter must be present in the workspace markup");
+
 console.log("Frontend foundation checks passed.");

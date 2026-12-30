@@ -34,6 +34,13 @@ assert.match(app, /wsMemoryShowInactive/, "Memory workspace must expose archived
 assert.match(app, /data-memory-toggle/, "Memory workspace must support archive and restore actions");
 assert.match(app, /Show archived/, "Archived-memory filter must be present in the workspace markup");
 
+const workspaceI18n = await readFile(new URL("../web/workspace-i18n.js", import.meta.url), "utf8");
+assert.ok(html.includes("./workspace-i18n.js"), "Workspace localization must load before app.js");
+assert.match(app, /VYDRALIS_WORKSPACE_I18N/, "App must call the workspace localization runtime");
+for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);
+assert.match(workspaceI18n, /memoryTitle/, "Workspace memory controls must be localized");
+assert.match(workspaceI18n, /composerPlaceholder/, "Workspace composer must be localized");
+
 const languageRuntime = await readFile(new URL("../web/language-runtime.js", import.meta.url), "utf8");
 assert.ok(html.includes("./language-runtime.js"), "Language runtime must load before the app");
 assert.match(app, /VYDRALIS_LANGUAGE/, "App must use the shared language runtime");

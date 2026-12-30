@@ -1,26 +1,119 @@
+-- VYDRALIS Foundation schema
+-- Safe to re-run. Supabase Auth owns the auth.users table.
+
 create extension if not exists pgcrypto;
-create table if not exists public.user_profiles (id uuid primary key references auth.users(id) on delete cascade, display_name text, preferred_language text not null default 'en', created_at timestamptz not null default now(), updated_at timestamptz not null default now());
-create table if not exists public.conversations (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, title text not null default 'New conversation', created_at timestamptz not null default now(), updated_at timestamptz not null default now());
-create table if not exists public.messages (id uuid primary key default gen_random_uuid(), conversation_id uuid not null references public.conversations(id) on delete cascade, user_id uuid not null references auth.users(id) on delete cascade, role text not null check (role in ('user','assistant','system')), content text not null, created_at timestamptz not null default now());
-create index if not exists conversations_user_updated_idx on public.conversations(user_id, updated_at desc);
-create index if not exists messages_conversation_created_idx on public.messages(conversation_id, created_at);
+
+create table if not exists public.user_profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text,
+  preferred_language text not null default 'en',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null default 'New conversation',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role text not null check (role in ('user','assistant','system')),
+  content text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists conversations_user_updated_idx
+  on public.conversations(user_id, updated_at desc);
+create index if not exists messages_conversation_created_idx
+  on public.messages(conversation_id, created_at);
+
 alter table public.user_profiles enable row level security;
 alter table public.conversations enable row level security;
 alter table public.messages enable row level security;
+
+-- Remove legacy broad policies before installing narrowly scoped policies.
 drop policy if exists "Users manage own profile" on public.user_profiles;
-create policy "Users manage own profile" on public.user_profiles for all using (auth.uid() = id) with check (auth.uid() = id);
 drop policy if exists "Users manage own conversations" on public.conversations;
-create policy "Users manage own conversations" on public.conversations for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 drop policy if exists "Users manage own messages" on public.messages;
 drop policy if exists "Users read own messages" on public.messages;
 drop policy if exists "Users add own messages to own conversations" on public.messages;
 drop policy if exists "Users delete own messages" on public.messages;
-create policy "Users read own messages" on public.messages for select to authenticated using (auth.uid() = user_id);
-create policy "Users add own messages to own conversations" on public.messages for insert to authenticated with check (
-  auth.uid() = user_id and role = 'user'
-  and exists (select 1 from public.conversations c where c.id = conversation_id and c.user_id = auth.uid())
-);
-create policy "Users delete own messages" on public.messages for delete to authenticated using (auth.uid() = user_id);
-create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path = '' as $$ begin insert into public.user_profiles (id, display_name) values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', '')); return new; end; $$;
+drop policy if exists profile_insert_self on public.user_profiles;
+drop policy if exists profile_select_self on public.user_profiles;
+drop policy if exists profile_update_self on public.user_profiles;
+drop policy if exists conversations_delete_self on public.conversations;
+drop policy if exists conversations_insert_self on public.conversations;
+drop policy if exists conversations_select_self on public.conversations;
+drop policy if exists conversations_update_self on public.conversations;
+drop policy if exists messages_delete_user_owned on public.messages;
+drop policy if exists messages_insert_user_owned_conversation on public.messages;
+drop policy if exists messages_select_self on public.messages;
+
+create policy profile_select_self on public.user_profiles
+  for select to authenticated using ((select auth.uid()) = id);
+create policy profile_insert_self on public.user_profiles
+  for insert to authenticated with check ((select auth.uid()) = id);
+create policy profile_update_self on public.user_profiles
+  for update to authenticated using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
+
+create policy conversations_select_self on public.conversations
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy conversations_insert_self on public.conversations
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy conversations_update_self on public.conversations
+  for update to authenticated using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+create policy conversations_delete_self on public.conversations
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+create policy messages_select_self on public.messages
+  for select to authenticated using ((select auth.uid()) = user_id);
+-- A browser client may only add its own user message to its own conversation.
+create policy messages_insert_user_owned_conversation on public.messages
+  for insert to authenticated with check (
+    (select auth.uid()) = user_id
+    and role = 'user'
+    and exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id and c.user_id = (select auth.uid())
+    )
+  );
+create policy messages_delete_user_owned on public.messages
+  for delete to authenticated using (
+    (select auth.uid()) = user_id
+    and exists (
+      select 1 from public.conversations c
+      where c.id = conversation_id and c.user_id = (select auth.uid())
+    )
+  );
+
+grant select, insert, update on public.user_profiles to authenticated;
+grant select, insert, update, delete on public.conversations to authenticated;
+grant select, insert, delete on public.messages to authenticated;
+revoke all on public.user_profiles, public.conversations, public.messages from anon;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.user_profiles (id, display_name)
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'display_name', ''));
+  return new;
+end;
+$$;
+
+revoke all on function public.handle_new_user() from public, anon, authenticated;
 drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();

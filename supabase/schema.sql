@@ -32,6 +32,8 @@ create index if not exists conversations_user_updated_idx
   on public.conversations(user_id, updated_at desc);
 create index if not exists messages_conversation_created_idx
   on public.messages(conversation_id, created_at);
+create index if not exists messages_user_id_idx
+  on public.messages(user_id);
 
 alter table public.user_profiles enable row level security;
 alter table public.conversations enable row level security;

@@ -20,6 +20,9 @@ The memory layer stores explicit, per-user facts, preferences, goals, project co
 
 ## User controls
 
+- Choose whether future automatic memory suggestions may be generated; the preference is stored per user in `user_memory_settings` and defaults to off.
+- This is a consent preference only. No automatic extraction runs until a private inference runtime and review workflow are implemented.
+
 - Create and edit memory records.
 - Browse active memories in the workspace.
 - Enable Show archived to inspect inactive records.
@@ -39,12 +42,12 @@ The memory layer stores explicit, per-user facts, preferences, goals, project co
 
 - Memory entries are manually created/imported; automatic extraction, semantic retrieval, deduplication, and conflict resolution are not implemented.
 - The Brain gateway passes active memories to the private runtime, but the runtime and model weights are not connected yet.
-- Consent controls and transparent rules must be implemented before any automatic extraction from chat.
+- A per-user opt-in preference now exists and defaults to off. Automatic extraction and a review queue remain disabled until a private inference runtime and reviewed suggestion workflow exist.
 - Application-level quotas and abuse throttling are still required before broad public launch.
 
 ## Next steps
 
-1. Add explicit opt-in and review-before-save for automatic memory suggestions.
+1. Implement the private-runtime extraction pipeline and a review-before-save queue; the user opt-in setting is now in place.
 2. Add safe deduplication and update proposals rather than silently overwriting user memories.
 3. Add usage limits and operational monitoring.
 4. Verify the deployed Worker and frontend against the live project.

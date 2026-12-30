@@ -243,7 +243,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     const notice=$("wsBrainNotice");
     if(!notice||!cfg.API_URL)return;
     try{
-      const response=await fetch(cfg.API_URL.replace(/\\/$/,"")+"/api/brain/status",{cache:"no-store"});
+      const response=await fetch(cfg.API_URL.replace(/\/$/,"")+"/api/brain/status",{cache:"no-store"});
       const status=await response.json().catch(()=>({}));
       notice.textContent=status.runtimeConfigured
         ? "Private VYDRALIS inference runtime is configured. Replies are temporary until conversation persistence is enabled."
@@ -254,7 +254,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
   }
   async function requestBrainReply(message){
     if(!cfg.API_URL)throw new Error("VYDRALIS API is not configured.");
-    const response=await fetch(cfg.API_URL.replace(/\\/$/,"")+"/api/brain/chat",{
+    const response=await fetch(cfg.API_URL.replace(/\/$/,"")+"/api/brain/chat",{
       method:"POST",
       headers:{"content-type":"application/json","authorization":"Bearer "+session.access_token},
       body:JSON.stringify({message,conversationId:currentConversation})

@@ -22,6 +22,12 @@ This is a self-hostable inference adapter. It runs a local GGUF model through th
 
 Only the chat model is included in the starter Compose stack. Code, translation and planning tasks fall back to that same private chat model until dedicated local model services are provisioned; they never fall back to a hosted provider.
 
+## Tunnel options
+
+- For a stable hostname on a domain managed by Cloudflare, use the named `tunnel` profile and set `CLOUDFLARE_TUNNEL_TOKEN`.
+- For temporary testing without owning a domain or creating a tunnel token, use `docker compose --profile quick-tunnel up -d`, then inspect `docker compose logs cloudflared-quick` for the generated `trycloudflare.com` URL. Quick Tunnel URLs are temporary and change after a restart; update the Worker `BRAIN_RUNTIME_URL` secret accordingly.
+- Both tunnel options expose only the runtime API, which still requires the private bearer token. Do not expose ports 8000 or 8080 directly.
+
 ## Deployment options
 
 - `DEPLOY_OCI.md` describes an optional Oracle Always Free CPU host. It is not guaranteed to be available in every region and is intended for development/testing only.

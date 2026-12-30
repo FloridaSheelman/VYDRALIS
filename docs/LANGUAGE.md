@@ -10,6 +10,9 @@ The first implementation establishes a deterministic locale runtime for the web 
 - Tajik (`tg`)
 - Spanish (`es`)
 - French (`fr`)
+- German (`de`)
+- Portuguese (`pt`)
+- Simplified Chinese (`zh`)
 
 These are the only locales currently backed by complete landing-page and workspace dictionaries. The runtime does not label an untranslated locale as supported.
 

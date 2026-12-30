@@ -166,6 +166,7 @@ async def generate(
         "top_p": 0.95,
         "top_k": 20,
         "min_p": 0.0,
+        "presence_penalty": 1.5,
         "reasoning_format": "deepseek",
         "chat_template_kwargs": {"enable_thinking": True},
         "max_tokens": 1536,

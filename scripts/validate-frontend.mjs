@@ -34,4 +34,12 @@ assert.match(app, /wsMemoryShowInactive/, "Memory workspace must expose archived
 assert.match(app, /data-memory-toggle/, "Memory workspace must support archive and restore actions");
 assert.match(app, /Show archived/, "Archived-memory filter must be present in the workspace markup");
 
+const languageRuntime = await readFile(new URL("../web/language-runtime.js", import.meta.url), "utf8");
+assert.ok(html.includes("./language-runtime.js"), "Language runtime must load before the app");
+assert.match(app, /VYDRALIS_LANGUAGE/, "App must use the shared language runtime");
+assert.match(languageRuntime, /navigator\.languages/, "Language runtime must detect browser language preferences");
+assert.match(languageRuntime, /documentElement\.dir/, "Language runtime must set document text direction");
+assert.match(languageRuntime, /localStorage\.setItem\("vydralis_lang"/, "Language choice must persist");
+assert.match(languageRuntime, /"en".*"ru".*"tg"/s, "Initial supported locales must include English, Russian and Tajik");
+
 console.log("Frontend foundation checks passed.");

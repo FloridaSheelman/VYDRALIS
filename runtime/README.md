@@ -70,7 +70,7 @@ This is a self-hostable inference adapter. It runs a local GGUF model through th
    BRAIN_RUNTIME_TOKEN="$BRAIN_RUNTIME_TOKEN" python verify_runtime.py
    ```
 
-   It sends short English, Russian, Tajik, Spanish and Chinese prompts, checks non-empty model output, and confirms the generation-verified health response. Then verify `GET /api/brain/status` and send an authenticated chat request through the Worker.
+   It sends short English, Russian, Tajik, Spanish, French, German, Portuguese, Simplified Chinese, Turkish and Indonesian prompts, checks non-empty model output, and confirms the generation-verified health response. Then verify `GET /api/brain/status` and send an authenticated chat request through the Worker.
 
 ## Tests
 

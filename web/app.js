@@ -300,7 +300,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     try{
       const response=await fetch(cfg.API_URL.replace(/\/$/,"")+"/api/brain/status",{cache:"no-store"});
       const status=await response.json().catch(()=>({}));
-      const tr=window.VYDRALIS_WORKSPACE_I18N.get;notice.textContent=status.runtimeConfigured?(status.historyPersistenceConfigured?tr("brainConfigured",language.value):tr("brainNoPersistence",language.value)):tr("brainUnavailable",language.value);
+      const tr=window.VYDRALIS_WORKSPACE_I18N.get;notice.textContent=status.runtimeConfigured?(status.runtimeHealthy?(status.historyPersistenceConfigured?tr("brainConfigured",language.value):tr("brainNoPersistence",language.value)):tr("brainUnhealthy",language.value)):tr("brainUnavailable",language.value);
     }catch{
       notice.textContent=window.VYDRALIS_WORKSPACE_I18N.get("brainStatusError",language.value);
     }

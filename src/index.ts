@@ -4,6 +4,8 @@ interface Env {
   PUBLIC_SITE_URL?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
+  BRAIN_RUNTIME_URL?: string;
+  BRAIN_RUNTIME_TOKEN?: string;
 }
 
 function corsHeaders(request: Request, env: Env): Headers {
@@ -17,7 +19,7 @@ function corsHeaders(request: Request, env: Env): Headers {
     try {
       if (new URL(origin).origin === new URL(env.PUBLIC_SITE_URL).origin) {
         headers.set("access-control-allow-origin", origin);
-        headers.set("access-control-allow-methods", "GET, OPTIONS");
+        headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
         headers.set("access-control-allow-headers", "authorization, content-type");
         headers.set("access-control-max-age", "86400");
       }
@@ -56,6 +58,130 @@ export default {
         },
         timestamp: new Date().toISOString(),
       });
+    }
+
+    if (url.pathname === "/api/brain/status" && request.method === "GET") {
+      const configured = Boolean(env.BRAIN_RUNTIME_URL && env.BRAIN_RUNTIME_TOKEN);
+      return json(request, env, {
+        service: "VYDRALIS BRAIN",
+        status: configured ? "runtime_configured" : "runtime_not_configured",
+        runtimeConfigured: configured,
+        responseGenerationAvailable: false,
+        note: configured
+          ? "Private inference runtime is configured; end-to-end verification is still required."
+          : "No private inference runtime is connected. VYDRALIS will not fabricate AI responses.",
+      });
+    }
+
+    if (url.pathname === "/api/brain/chat" && request.method === "POST") {
+      const authorization = request.headers.get("authorization");
+      const token = authorization?.startsWith("Bearer ") ? authorization.slice(7).trim() : "";
+      if (!token) return json(request, env, { error: "Authentication required" }, 401);
+      if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+        return json(request, env, { error: "Authentication service is not configured" }, 503);
+      }
+
+      let payload: { message?: unknown; conversationId?: unknown };
+      try {
+        payload = await request.json() as { message?: unknown; conversationId?: unknown };
+      } catch {
+        return json(request, env, { error: "Request body must be valid JSON" }, 400);
+      }
+      const message = typeof payload.message === "string" ? payload.message.trim() : "";
+      const conversationId = typeof payload.conversationId === "string" ? payload.conversationId : "";
+      if (!message || message.length > 8000) {
+        return json(request, env, { error: "Message must contain 1–8000 characters" }, 400);
+      }
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+        return json(request, env, { error: "A valid conversationId is required" }, 400);
+      }
+
+      let user: { id: string };
+      try {
+        const authResponse = await fetch(new URL("/auth/v1/user", env.SUPABASE_URL), {
+          headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}` },
+        });
+        if (authResponse.status === 400 || authResponse.status === 401) {
+          return json(request, env, { error: "Invalid or expired session" }, 401);
+        }
+        if (authResponse.status === 429) {
+          return json(request, env, { error: "Authentication service is rate limited" }, 503);
+        }
+        if (!authResponse.ok) {
+          return json(request, env, { error: "Authentication service unavailable" }, 502);
+        }
+        user = await authResponse.json() as { id: string };
+        if (!user.id) return json(request, env, { error: "Invalid authentication response" }, 502);
+      } catch {
+        return json(request, env, { error: "Authentication service unavailable" }, 502);
+      }
+
+      try {
+        const ownershipUrl = new URL("/rest/v1/conversations", env.SUPABASE_URL);
+        ownershipUrl.searchParams.set("select", "id");
+        ownershipUrl.searchParams.set("id", `eq.${conversationId}`);
+        ownershipUrl.searchParams.set("user_id", `eq.${user.id}`);
+        const ownership = await fetch(ownershipUrl, {
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            authorization: `Bearer ${token}`,
+            accept: "application/json",
+          },
+        });
+        if (!ownership.ok) return json(request, env, { error: "Could not verify conversation access" }, 502);
+        const ownedRows = await ownership.json() as Array<{ id: string }>;
+        if (!ownedRows.length) return json(request, env, { error: "Conversation not found" }, 404);
+      } catch {
+        return json(request, env, { error: "Could not verify conversation access" }, 502);
+      }
+
+      if (!env.BRAIN_RUNTIME_URL || !env.BRAIN_RUNTIME_TOKEN) {
+        return json(request, env, { error: "VYDRALIS Brain inference runtime is not connected yet" }, 503);
+      }
+
+      let runtimeUrl: URL;
+      try {
+        runtimeUrl = new URL("/v1/generate", env.BRAIN_RUNTIME_URL);
+        if (runtimeUrl.protocol !== "https:") throw new Error("HTTPS required");
+      } catch {
+        return json(request, env, { error: "Brain runtime configuration is invalid" }, 503);
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 25000);
+      try {
+        const inference = await fetch(runtimeUrl, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`,
+          },
+          body: JSON.stringify({
+            input: message,
+            conversation_id: conversationId,
+            user_id: user.id,
+          }),
+          signal: controller.signal,
+        });
+        if (inference.status === 429) {
+          return json(request, env, { error: "Brain runtime is busy; retry shortly" }, 503);
+        }
+        if (!inference.ok) {
+          return json(request, env, { error: "Brain runtime is unavailable" }, 502);
+        }
+        const result = await inference.json() as { output?: unknown };
+        if (typeof result.output !== "string" || !result.output.trim()) {
+          return json(request, env, { error: "Brain runtime returned an invalid response" }, 502);
+        }
+        return json(request, env, { reply: result.output.slice(0, 24000) });
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return json(request, env, { error: "Brain runtime timed out" }, 504);
+        }
+        return json(request, env, { error: "Brain runtime is unavailable" }, 502);
+      } finally {
+        clearTimeout(timeout);
+      }
     }
 
     if (url.pathname === "/api/me" && request.method === "GET") {

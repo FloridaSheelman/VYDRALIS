@@ -32,6 +32,7 @@ assert.match(executableConfig, /SUPABASE_ANON_KEY:\s*["']sb_publishable_/,
 
 assert.match(app, /wsMemoryShowInactive/, "Memory workspace must expose archived-memory visibility");
 assert.match(app, /user_memory_settings/, "Memory suggestion consent must persist per user");
+assert.match(app, /search_user_memories/, "Brain gateway must use RLS-scoped memory retrieval");
 assert.match(app, /wsMemorySuggestions/, "Memory workspace must expose the opt-in control");
 assert.match(app, /auto_suggestions_enabled/, "Memory suggestion consent must be explicitly stored");
 assert.match(app, /user_memory_suggestions/, "Workspace must load user memory suggestions");

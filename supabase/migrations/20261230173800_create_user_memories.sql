@@ -41,3 +41,6 @@ create policy user_memories_delete_own
 
 grant select, insert, update, delete on public.user_memories to authenticated;
 revoke all on public.user_memories from anon;
+
+create unique index if not exists user_memories_user_memory_key_ci_uidx
+  on public.user_memories(user_id, lower(memory_key));

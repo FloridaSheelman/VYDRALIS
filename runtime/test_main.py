@@ -242,3 +242,41 @@ def test_generate_uses_qwen_reasoning_settings_and_returns_only_final_content(mo
     ]
     assert "reasoning_content" not in response.json()
     assert brain_runtime.generation_verified is True
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://llama:8080/v1",
+        "http://user:pass@llama:8080",
+        "http://llama:8080?debug=1",
+        "http://llama:8080#fragment",
+        "https://llama:8080",
+        "http://public.example.com:8080",
+    ],
+)
+def test_model_router_rejects_noncanonical_or_nonprivate_routes(monkeypatch, endpoint):
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("LLAMA_CHAT_URL", endpoint)
+    monkeypatch.setenv("PRIVATE_MODEL_HOSTS", "llama,public.example.com")
+    with pytest.raises(HTTPException):
+        model_endpoint("chat")
+
+
+def test_model_router_rejects_unknown_capability():
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as error:
+        model_endpoint("image")
+    assert error.value.status_code == 400
+
+
+def test_model_router_rejects_unlisted_private_host(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("LLAMA_CHAT_URL", "http://custom-model:8080")
+    monkeypatch.setenv("PRIVATE_MODEL_HOSTS", "llama")
+    with pytest.raises(HTTPException) as error:
+        model_endpoint("chat")
+    assert error.value.status_code == 500
+

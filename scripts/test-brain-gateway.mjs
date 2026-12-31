@@ -23,6 +23,7 @@ let semanticSearchRows = [];
 let indexedEmbeddings = [];
 let memoryIndexRows = null;
 let embeddingWrites = 0;
+let embeddingIndexScanPages = 0;
 let archivedEmbeddingDeletes = 0;
 let archivedDeleteBatchSizes = [];
 let embeddingServiceAvailable = true;
@@ -126,6 +127,7 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     assert.equal(url.searchParams.get("select"), "memory_id,content_hash");
+    embeddingIndexScanPages++;
     const cursor = url.searchParams.get("memory_id")?.startsWith("gt.")
       ? url.searchParams.get("memory_id").slice(3) : null;
     const rows = indexedEmbeddings.filter(row => !cursor || row.memory_id > cursor)
@@ -402,6 +404,26 @@ try {
   assert.equal(paginatedIndexing.status, 200);
   assert.equal(embeddingWrites, writesBeforePagination + 1, "The 201st memory must be embedded after the first 200 are already indexed");
   assert.equal(indexedEmbeddings[0].memory_id, memoryIndexRows[200].id, "Pagination must advance beyond the first page");
+
+  // The embedding index itself must also paginate beyond the first 200 rows.
+  memoryIndexRows = Array.from({ length: 201 }, (_, index) => ({
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-" + String(index + 1).padStart(12, "0"),
+    memory_key: "indexed_memory_" + (index + 1),
+    content: "Indexed memory content " + (index + 1),
+  }));
+  indexedEmbeddings = memoryIndexRows.map(row => ({
+    memory_id: row.id,
+    content_hash: createHash("sha256").update(row.memory_key + "\\n" + row.content).digest("hex"),
+  }));
+  const embeddingPagesBefore = embeddingIndexScanPages;
+  const writesBeforeIndexScan = embeddingWrites;
+  const paginatedEmbeddingScan = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(paginatedEmbeddingScan.status, 200);
+  assert.equal(embeddingIndexScanPages, embeddingPagesBefore + 2, "The embedding index scan must fetch a second page after 200 rows");
+  assert.equal(embeddingWrites, writesBeforeIndexScan, "A fully indexed 201-row memory set must not trigger duplicate embeddings");
 
   // Content edits must invalidate the stored hash and trigger a fresh embedding.
   const editedMemory = {

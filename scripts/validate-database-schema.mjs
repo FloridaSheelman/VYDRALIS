@@ -18,7 +18,8 @@ const migrations = [
   "20261231120840_switch_semantic_memory_to_bge_m3.sql",
   "20261231141629_add_atomic_semantic_memory_cleanup.sql",
   "20261231141832_switch_to_nemotron_35_embed_1b.sql",
-  "20261231142241_serialize_semantic_cleanup_with_memory_state_changes.sql"
+  "20261231142241_serialize_semantic_cleanup_with_memory_state_changes.sql",
+  "20261231144835_add_private_visual_memory_storage.sql"
 ];
 const migrationContents = await Promise.all(migrations.map(name =>
   readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")

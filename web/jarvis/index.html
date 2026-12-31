@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d15"><meta name="description" content="VYDRALIS JARVIS — мобильный AI-ассистент">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg"><link rel="stylesheet" href="./app.css">
+<title>VYDRALIS JARVIS</title><script src="../config.js"></script><script defer src="./app.js"></script>
+</head>
+<body>
+<div class="app">
+<header class="top"><button id="menuBtn" class="icon" aria-label="Меню">☰</button><a class="brand" href="./"><span class="mark">V</span><span>VYDRALIS <small>JARVIS</small></span></a><span id="netState" class="net">● OFFLINE</span></header>
+<aside id="drawer" class="drawer"><div class="drawerHead"><b>Рабочее пространство</b><button id="closeDrawer" class="icon">×</button></div><button id="newChat" class="action">＋ Новый диалог</button><div class="label">ИСТОРИЯ</div><div id="threads" class="threads"></div><div class="drawerFoot"><button id="settingsBtn" class="action secondary">⚙ Настройки</button><button id="logoutBtn" class="action secondary">Выйти</button></div></aside>
+<div id="shade" class="shade"></div>
+<main id="main">
+<section id="auth" class="auth">
+<div class="heroMark">V</div><div class="eyebrow">PERSONAL INTELLIGENCE</div><h1>Твой интеллект.<br><em>Твои правила.</em></h1><p>Войди в аккаунт VYDRALIS, чтобы открыть личное пространство JARVIS.</p>
+<div class="authCard"><div class="tabs"><button id="loginTab" class="active">Войти</button><button id="signupTab">Создать аккаунт</button></div><form id="authForm"><label id="nameWrap" class="hidden">Имя<input id="name" autocomplete="name" maxlength="80"></label><label>Email<input id="email" type="email" autocomplete="email" required></label><label>Пароль<input id="password" type="password" autocomplete="current-password" minlength="8" required></label><button class="primary" type="submit" id="authSubmit">Войти</button></form><p id="authMsg" class="feedback" role="status"></p></div>
+</section>
+<section id="workspace" class="workspace hidden"><div id="welcome" class="welcome"><div class="heroMark small">V</div><div class="eyebrow">VYDRALIS / JARVIS</div><h1>Чем займёмся?</h1><p>Личное пространство для вопросов, идей и работы.</p><div class="suggestions"><button data-prompt="Помоги мне спланировать важную задачу.">✦ Спланировать задачу</button><button data-prompt="Объясни сложную тему простыми словами.">⌘ Объяснить тему</button><button data-prompt="Помоги разработать приложение.">◇ Разработать приложение</button></div></div><div id="messages" class="messages"></div>
+<div class="composer"><textarea id="prompt" rows="1" placeholder="Напиши сообщение JARVIS…"></textarea><div class="tools"><div class="leftTools"><button id="micBtn" class="tool" aria-label="Голосовой ввод">🎙</button><button id="speakToggle" class="tool" aria-label="Озвучивание">🔊</button><select id="language" aria-label="Язык"><option value="ru-RU">RU</option><option value="tg-TJ">TJ</option><option value="en-US">EN</option></select></div><button id="sendBtn" class="send" aria-label="Отправить">↑</button></div></div><p class="footnote">Ответы генерируются подключённым приватным движком VYDRALIS. Если движок не настроен, приложение честно сообщит об этом.</p></section>
+</main>
+<div id="settings" class="modal hidden"><div class="sheet"><div class="sheetHead"><b>Настройки JARVIS</b><button id="closeSettings" class="icon">×</button></div><p>JARVIS использует защищённый API VYDRALIS и историю вашего аккаунта. Серверная модель должна быть развёрнута отдельно.</p><div class="settingLine"><span>Состояние API</span><b id="apiStatus">Проверка…</b></div><button id="checkApi" class="primary">Проверить соединение</button><p class="muted">Установка: меню браузера → «Установить приложение» / «Добавить на главный экран».</p></div></div>
+<div id="toast" class="toast" role="status"></div>
+</div>
+</body></html>

@@ -38,6 +38,123 @@ function json(request: Request, env: Env, data: unknown, status = 200): Response
   });
 }
 
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: string): Promise<void> {
+  if (!env.SUPABASE_SERVICE_ROLE_KEY || !env.BRAIN_RUNTIME_URL || !env.BRAIN_RUNTIME_TOKEN ||
+      !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return;
+
+  try {
+    const memoriesUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
+    memoriesUrl.searchParams.set("select", "id,memory_key,content");
+    memoriesUrl.searchParams.set("user_id", `eq.${userId}`);
+    memoriesUrl.searchParams.set("is_active", "eq.true");
+    memoriesUrl.searchParams.set("order", "updated_at.desc");
+    memoriesUrl.searchParams.set("limit", "200");
+    const memoriesResponse = await fetch(memoriesUrl, {
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        authorization: `Bearer ${userToken}`,
+        accept: "application/json",
+      },
+    });
+    if (!memoriesResponse.ok) return;
+    const memories = await memoriesResponse.json() as Array<{
+      id?: unknown; memory_key?: unknown; content?: unknown;
+    }>;
+    const validMemories = memories.filter((row): row is { id: string; memory_key: string; content: string } =>
+      typeof row.id === "string" && typeof row.memory_key === "string" &&
+      typeof row.content === "string" && row.content.trim().length > 0
+    );
+    if (validMemories.length === 0) return;
+
+    const indexedUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
+    indexedUrl.searchParams.set("select", "memory_id,content_hash");
+    indexedUrl.searchParams.set("user_id", `eq.${userId}`);
+    indexedUrl.searchParams.set("limit", "200");
+    const indexedResponse = await fetch(indexedUrl, {
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        authorization: `Bearer ${userToken}`,
+        accept: "application/json",
+      },
+    });
+    if (!indexedResponse.ok) return;
+    const indexedRows = await indexedResponse.json() as Array<{ memory_id?: unknown; content_hash?: unknown }>;
+    const hashes = new Map<string, string>();
+    for (const row of indexedRows) {
+      if (typeof row.memory_id === "string" && typeof row.content_hash === "string") {
+        hashes.set(row.memory_id, row.content_hash);
+      }
+    }
+
+    const pending: Array<{ id: string; memory_key: string; content: string; content_hash: string }> = [];
+    for (const memory of validMemories) {
+      const contentHash = await sha256Hex(`${memory.memory_key}\n${memory.content}`);
+      if (hashes.get(memory.id) !== contentHash) {
+        pending.push({ ...memory, content_hash: contentHash });
+      }
+    }
+
+    for (let offset = 0; offset < pending.length; offset += 64) {
+      const batch = pending.slice(offset, offset + 64);
+      const embeddingResponse = await fetch(new URL("/v1/embeddings", env.BRAIN_RUNTIME_URL), {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`,
+          "content-type": "application/json",
+          accept: "application/json",
+        },
+        body: JSON.stringify({
+          texts: batch.map(memory => `${memory.memory_key}\n${memory.content}`.slice(0, 12000)),
+          input_type: "passage",
+        }),
+      });
+      if (!embeddingResponse.ok) return;
+      const embeddingBody = await embeddingResponse.json() as {
+        data?: Array<{ index?: unknown; embedding?: unknown }>;
+      };
+      if (!Array.isArray(embeddingBody.data) || embeddingBody.data.length !== batch.length) return;
+
+      const vectors: Array<number[] | undefined> = new Array(batch.length);
+      for (const row of embeddingBody.data) {
+        if (typeof row.index !== "number" || !Number.isInteger(row.index) ||
+            row.index < 0 || row.index >= batch.length ||
+            !Array.isArray(row.embedding) || row.embedding.length !== 1024 ||
+            !row.embedding.every(value => typeof value === "number" && Number.isFinite(value))) return;
+        vectors[row.index] = row.embedding as number[];
+      }
+      if (vectors.some(vector => !vector)) return;
+
+      const upsertRows = batch.map((memory, index) => ({
+        memory_id: memory.id,
+        user_id: userId,
+        embedding: `[${vectors[index]!.join(",")}]`,
+        content_hash: memory.content_hash,
+        model_id: "nvidia/llama-nemotron-embed-1b-v2",
+      }));
+      const upsertUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
+      upsertUrl.searchParams.set("on_conflict", "memory_id");
+      const upsertResponse = await fetch(upsertUrl, {
+        method: "POST",
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          "content-type": "application/json",
+          prefer: "resolution=merge-duplicates,return=minimal",
+        },
+        body: JSON.stringify(upsertRows),
+      });
+      if (!upsertResponse.ok) return;
+    }
+  } catch {
+    // Memory indexing is best-effort. Existing lexical retrieval remains available.
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -276,6 +393,8 @@ export default {
           }
           rows = await fallbackResponse.json() as typeof rows;
         }
+
+        await syncUserMemoryEmbeddings(env, user.id, token);
 
         // Semantic retrieval is additive: if the private embedder or vector index is unavailable,
         // retain the existing RLS-scoped lexical results without blocking chat.

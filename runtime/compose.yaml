@@ -29,10 +29,10 @@ services:
       LLAMA_CODE_URL: ${LLAMA_CODE_URL:-}
       LLAMA_TRANSLATE_URL: ${LLAMA_TRANSLATE_URL:-}
       LLAMA_PLAN_URL: ${LLAMA_PLAN_URL:-}
-      PRIVATE_MODEL_HOSTS: ${PRIVATE_MODEL_HOSTS:-llama,llama-chat,llama-code,llama-translate,llama-plan,nim,localhost,127.0.0.1}
+      PRIVATE_MODEL_HOSTS: ${PRIVATE_MODEL_HOSTS:-llama,llama-chat,llama-code,llama-translate,llama-plan,nim,nim-embedding,localhost,127.0.0.1}
       BRAIN_INFERENCE_BACKEND: ${BRAIN_INFERENCE_BACKEND:-llama}
       NVIDIA_NIM_URL: ${NVIDIA_NIM_URL:-http://nim:8000}
-      NVIDIA_NIM_MODEL: ${NVIDIA_NIM_MODEL:-nvidia-nim}
+      NVIDIA_NIM_MODEL: ${NVIDIA_NIM_MODEL:-nvidia-nim}\n      NVIDIA_NIM_EMBEDDING_URL: ${NVIDIA_NIM_EMBEDDING_URL:-http://nim-embedding:8000}\n      NVIDIA_NIM_EMBEDDING_MODEL: ${NVIDIA_NIM_EMBEDDING_MODEL:-nvidia/llama-nemotron-embed-1b-v2}
       LLAMA_MODEL_NAME_CHAT: ${LLAMA_MODEL_NAME_CHAT:-vydralis-chat-local}
       LLAMA_MODEL_NAME_CODE: ${LLAMA_MODEL_NAME_CODE:-vydralis-code-local}
       LLAMA_MODEL_NAME_TRANSLATE: ${LLAMA_MODEL_NAME_TRANSLATE:-vydralis-translate-local}

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import math
+from uuid import UUID
 from typing import Any
 
 import httpx
@@ -60,6 +62,20 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
             )
             response.raise_for_status()
             body = response.json()
+            for _ in range(10):
+                if response.status_code != 202:
+                    break
+                request_id = body.get("requestId") if isinstance(body, dict) else None
+                try:
+                    request_id = str(UUID(str(request_id)))
+                except (TypeError, ValueError):
+                    raise HTTPException(status_code=502, detail="Private embedding service returned an invalid request ID")
+                await asyncio.sleep(0.1)
+                response = await client.get(f"{endpoint}/v1/status/{request_id}")
+                response.raise_for_status()
+                body = response.json()
+            if response.status_code == 202:
+                raise HTTPException(status_code=504, detail="Private embedding inference is still pending")
     except httpx.TimeoutException:
         raise HTTPException(status_code=504, detail="Private embedding inference timed out")
     except (httpx.HTTPError, ValueError):

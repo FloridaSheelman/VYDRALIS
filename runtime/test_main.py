@@ -453,8 +453,8 @@ def test_embedding_model_requires_explicit_model_id(monkeypatch):
 
 
 def test_embedding_model_uses_configured_model_id(monkeypatch):
-    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
-    assert embedding_model_name() == "baai/bge-m3"
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/Nemotron-3.5-Embed-1B-BF16")
+    assert embedding_model_name() == "nvidia/Nemotron-3.5-Embed-1B-BF16"
 
 
 def test_authenticated_embedding_endpoint_uses_private_embedding_client(monkeypatch):
@@ -468,7 +468,7 @@ def test_authenticated_embedding_endpoint_uses_private_embedding_client(monkeypa
 
     secret = "f" * 64
     monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", secret)
-    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     monkeypatch.setattr(brain_runtime, "embed_texts", fake_embed_texts)
 
     response = TestClient(app).post(

@@ -276,6 +276,55 @@ export default {
           }
           rows = await fallbackResponse.json() as typeof rows;
         }
+
+        // Semantic retrieval is additive: if the private embedder or vector index is unavailable,
+        // retain the existing RLS-scoped lexical results without blocking chat.
+        try {
+          const embeddingResponse = await fetch(new URL("/v1/embeddings", env.BRAIN_RUNTIME_URL), {
+            method: "POST",
+            headers: {
+              authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`,
+              "content-type": "application/json",
+              accept: "application/json",
+            },
+            body: JSON.stringify({ texts: [message.slice(0, 1000)], input_type: "query" }),
+          });
+          if (embeddingResponse.ok) {
+            const embeddingBody = await embeddingResponse.json() as {
+              data?: Array<{ embedding?: unknown }>;
+            };
+            const vector = embeddingBody.data?.[0]?.embedding;
+            if (Array.isArray(vector) && vector.length === 1024 &&
+                vector.every(value => typeof value === "number" && Number.isFinite(value))) {
+              const semanticResponse = await fetch(new URL("/rest/v1/rpc/search_user_memories_semantic", env.SUPABASE_URL), {
+                method: "POST",
+                headers: {
+                  apikey: env.SUPABASE_ANON_KEY,
+                  authorization: `Bearer ${token}`,
+                  "content-type": "application/json",
+                },
+                body: JSON.stringify({
+                  query_embedding: `[${vector.join(",")}]`,
+                  result_limit: 10,
+                }),
+              });
+              if (semanticResponse.ok) {
+                const semanticRows = await semanticResponse.json() as typeof rows;
+                if (Array.isArray(semanticRows) && semanticRows.length > 0) {
+                  const merged = new Map<string, typeof rows[number]>();
+                  for (const row of [...semanticRows, ...rows]) {
+                    const key = typeof row.memory_key === "string" ? row.memory_key.toLowerCase() : "";
+                    if (key && !merged.has(key)) merged.set(key, row);
+                  }
+                  rows = [...merged.values()];
+                }
+              }
+            }
+          }
+        } catch {
+          // Lexical memory retrieval remains the safe fallback.
+        }
+
         let totalMemoryChars = 0;
         for (const row of rows) {
           if (typeof row.memory_key !== "string" || typeof row.category !== "string" ||

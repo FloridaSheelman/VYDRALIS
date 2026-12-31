@@ -97,7 +97,7 @@ def test_non_object_json_payloads_are_rejected(raw):
         parse_generation(raw, False)
     assert error.value.status_code == 502
 
-@pytest.mark.parametrize("raw", ['{"output":', '{"output":"unfinished"', '["truncated"', "["))
+@pytest.mark.parametrize("raw", ['{"output":', '{"output":"unfinished"', '["truncated"', "["])
 def test_truncated_json_is_not_returned_as_plain_text(raw):
     from fastapi import HTTPException
 

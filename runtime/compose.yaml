@@ -104,6 +104,7 @@ services:
     restart: unless-stopped
     networks:
       - brain-private
+      - tunnel-egress
 
   cloudflared:
     image: cloudflare/cloudflared:latest

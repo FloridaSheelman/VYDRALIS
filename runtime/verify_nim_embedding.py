@@ -53,6 +53,8 @@ def verify_nim(base_url: str, expected_model: str, timeout: float = 10.0) -> tup
             {
                 "model": expected_model,
                 "input": ["VYDRALIS private embedding readiness check"],
+                "input_type": "passage",
+                "dimensions": 1024,
                 "encoding_format": "float",
                 "truncate": "END",
             },
@@ -103,7 +105,7 @@ def verify_nim(base_url: str, expected_model: str, timeout: float = 10.0) -> tup
 
 def main() -> int:
     base_url = os.getenv("NVIDIA_NIM_EMBEDDING_URL", "http://nim-embedding:8000")
-    expected_model = os.getenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
+    expected_model = os.getenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     timeout = float(os.getenv("NIM_VERIFY_TIMEOUT_SECONDS", "600"))
     interval = float(os.getenv("NIM_VERIFY_INTERVAL_SECONDS", "5"))
     deadline = time.monotonic() + max(0.0, timeout)

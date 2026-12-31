@@ -70,7 +70,7 @@ Wait for model loading. Then verify the exact served model and a real embedding 
 docker compose exec runtime python verify_nim_embedding.py
 ```
 
-The verifier checks readiness, `/v1/models`, and submits a passage-mode smoke request with `dimensions=1024`. It validates the exact model ID, response count, index, dimensions and finite vector values. The verifier handles asynchronous `202` responses when the NIM endpoint returns them.
+The verifier checks readiness and `/v1/models`, then submits both a text document and a locally generated synthetic PNG as passage inputs with `dimensions=1024`. It explicitly sets `modality=text` and `modality=image`, validates the exact model ID, response count, index, dimensions and finite vector values, and handles asynchronous `202` responses. This verifies the multimodal image path without an NVIDIA hosted API key or any external image download.
 
 ## Multilingual retrieval benchmark
 

@@ -90,7 +90,15 @@ docker compose exec runtime python -c "import urllib.request; print(urllib.reque
 docker compose exec runtime python -c "import urllib.request; print(urllib.request.urlopen('http://nim-embedding:8000/v1/models', timeout=10).read().decode())"
 ```
 
-The BGE-M3 request contract is `model`, `input` and `encoding_format=float`; it does not accept the dynamic `dimensions` or `input_type` fields. The runtime rejects responses that are not exactly 1024-dimensional. Do not enable semantic retrieval until this private NIM responds successfully and the end-to-end user-isolation tests pass.
+The BGE-M3 request contract is `model`, `input` and `encoding_format=float`; it does not accept the dynamic `dimensions` or `input_type` fields. The runtime rejects responses that are not exactly 1024-dimensional. Before enabling semantic retrieval, run the database policy regression suite from the repository root:
+
+```bash
+supabase test db
+```
+
+The `supabase/tests/user_memory_embeddings_rls_test.sql` suite seeds two temporary Auth users and one memory/embedding fixture, verifies authenticated read-only grants, checks owner A's semantic retrieval, proves owner B receives zero rows from both the embedding table and semantic RPC, and rolls the transaction back. CI also checks that these assertions remain present; CI's static checks do not replace executing the pgTAP suite against a running local Supabase stack.
+
+Do not enable semantic retrieval until this private NIM responds successfully and the end-to-end user-isolation tests pass.
 
 ### Verified BGE-M3 hardware and model selection
 

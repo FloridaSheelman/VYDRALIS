@@ -155,7 +155,11 @@ def parse_generation(raw: str, suggestions_enabled: bool) -> dict:
     try:
         decoded = json.loads(raw)
     except (TypeError, json.JSONDecodeError):
-        return {"output": raw.strip(), "memory_suggestions": []}
+        # Do not expose truncated or malformed JSON as if it were a natural-language answer.
+        candidate = raw.strip()
+        if candidate.startswith(("{", "[")):
+            raise HTTPException(status_code=502, detail="Local model returned malformed structured output")
+        return {"output": candidate, "memory_suggestions": []}
     # Preserve plain-text compatibility, but never leak a malformed JSON object
     # to the user as if it were a valid assistant answer.
     if isinstance(decoded, dict):

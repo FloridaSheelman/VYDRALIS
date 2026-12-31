@@ -128,6 +128,40 @@ def test_health_requires_successful_model_generation(monkeypatch):
     assert response.json()["generationVerified"] is True
 
 
+def test_nvidia_nim_health_uses_model_readiness_endpoint(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url):
+            captured["url"] = url
+            return FakeResponse()
+
+    secret = "e" * 64
+    monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", secret)
+    monkeypatch.setenv("BRAIN_INFERENCE_BACKEND", "nvidia-nim")
+    monkeypatch.setenv("NVIDIA_NIM_URL", "http://nim:8000")
+    monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
+    monkeypatch.setattr(brain_runtime.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(brain_runtime, "generation_verified", True)
+
+    response = TestClient(app).get("/health", headers={"Authorization": "Bearer " + secret})
+    assert response.status_code == 200
+    assert captured["url"] == "http://nim:8000/v1/health/ready"
+
+
 def test_runtime_does_not_expose_api_docs():
     client = TestClient(app)
     assert client.get("/docs").status_code == 404

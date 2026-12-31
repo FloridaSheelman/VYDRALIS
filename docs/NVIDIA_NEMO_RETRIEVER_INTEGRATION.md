@@ -21,17 +21,16 @@ Official references:
 - `runtime/test_embeddings.py` validates vector count, ordering, dimensions, indexes and finite numeric values.
 - Supabase now has the `extensions.vector` extension, a 1024-dimensional `user_memory_embeddings` table, owner-bound foreign key, HNSW cosine index, RLS owner-read policy and `search_user_memories_semantic` RPC.
 - The semantic RPC is `SECURITY INVOKER` and filters by `auth.uid()`; browser users cannot insert or modify embedding rows. The service role is reserved for trusted backend writes.
-- The Cloudflare Worker now attempts private query embeddings and calls the semantic RPC with the user's access token, preserving RLS. Semantic matches are merged ahead of lexical matches; if the embedder, vector index or RPC is unavailable, the existing lexical path continues.
-- Existing full-text retrieval remains unchanged and remains the fallback. The vector table is currently empty because trusted memory indexing/writes are the next unfinished step.
+- The Cloudflare Worker now generates query embeddings through the authenticated private runtime and calls the semantic RPC with the user's access token, preserving RLS. Semantic matches are merged ahead of lexical matches; if the embedder, vector index or RPC is unavailable, the existing lexical path continues.
+- The Worker also indexes up to 200 active memories per user using passage embeddings. It reads memory and existing hash metadata under the user's access token, then uses the service-role key only for trusted embedding upserts. SHA-256 content hashes make indexing idempotent; changed memory content is re-embedded, and deleted memories cascade through the foreign key.
+- Full-text retrieval remains unchanged as the fallback. The production vector table remains empty until the private NIM runtime is configured and a user chat triggers the indexer.
 
 ## Remaining implementation gates
 
-1. The authenticated runtime embedding endpoint is implemented. Verify the deployed NIM accepts `input_type=query|passage` and `dimensions=1024` before enabling traffic.
-2. Add trusted backend embedding writes for memory create/update/approval, with content-hash idempotency and deletion cleanup.
-3. Generate query embeddings in the private runtime and connect the Worker to the semantic RPC using the user's access token so RLS remains active.
-4. Implement hybrid ranking and lexical fallback. Do not enable semantic retrieval until the embedding write and query paths both pass end-to-end tests.
-5. Add cross-user isolation tests for vector reads, writes and RPC calls.
-6. Benchmark English, Russian and Tajik separately; do not claim Tajik support based only on Russian or multilingual model marketing.
+1. Verify the deployed NIM accepts `input_type=query|passage` and `dimensions=1024`; no NIM container or GPU host is connected yet.
+2. Add explicit cross-user isolation tests for vector reads, trusted writes and semantic RPC calls.
+3. Exercise memory create, update, archive and delete flows against a live NIM-backed runtime; indexing currently runs during chat and covers the newest 200 active memories.
+4. Benchmark English, Russian and Tajik separately; do not claim Tajik support based only on Russian or multilingual model marketing.
 
 ## Resource and deployment constraints
 

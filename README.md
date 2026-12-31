@@ -33,6 +33,10 @@ Production branch: `main`
 
 GitHub Actions currently runs repository validation on pushes to `main`. Cloudflare deployment is managed separately; the latest deployment is not automatically confirmed by this repository check.
 
+## VYDRALIS JARVIS mobile app
+
+An installable, mobile-first PWA is available in `web/jarvis/`. It reuses the existing Supabase authentication, RLS-protected conversation storage and private `/api/brain/chat` gateway. Open `/jarvis/` on the deployed Worker and install it from the Android Chrome menu. The private inference runtime must be deployed and healthy before AI replies are available. See [`web/jarvis/README.md`](web/jarvis/README.md).
+
 ## Worker configuration
 
 The website and API are deployed together using `wrangler.toml`. Configure these Worker variables in Cloudflare:

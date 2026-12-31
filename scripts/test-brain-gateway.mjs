@@ -96,9 +96,10 @@ globalThis.fetch = async (input, init = {}) => {
     const body = JSON.parse(init.body);
     assert.ok(Array.isArray(body.texts) && body.texts.length > 0);
     if (body.texts.length === 1 && body.texts[0] === "hello") {
-      assert.deepEqual(body, { texts: ["hello"] });
+      assert.deepEqual(body, { texts: ["hello"], input_type: "query" });
     } else {
       assert.ok(body.texts.every(text => text.includes("\n")));
+      assert.equal(body.input_type, "passage");
     }
     return new Response(JSON.stringify({
       dimensions: 1024,

@@ -71,7 +71,7 @@ def test_embed_texts_sends_bge_m3_request(monkeypatch):
             return FakeResponse()
 
     monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_URL", "http://nim-embedding:8000")
-    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
     monkeypatch.setattr(embeddings.httpx, "AsyncClient", FakeAsyncClient)
 
@@ -79,7 +79,7 @@ def test_embed_texts_sends_bge_m3_request(monkeypatch):
     assert len(vectors[0]) == 1024
     assert captured["url"] == "http://nim-embedding:8000/v1/embeddings"
     assert captured["body"] == {
-        "model": "baai/bge-m3",
+        "model": "nvidia/Nemotron-3.5-Embed-1B-BF16",
         "input": ["question"],
         "encoding_format": "float",
         "truncate": "END",
@@ -125,7 +125,7 @@ def test_embed_texts_polls_asynchronous_nim_response(monkeypatch):
             return self.responses.pop(0)
 
     monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_URL", "http://nim-embedding:8000")
-    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
     monkeypatch.setattr(embeddings.httpx, "AsyncClient", FakeAsyncClient)
 
@@ -159,13 +159,13 @@ class FakeResponse:
 def test_verify_nim_requires_ready_endpoint_and_expected_model():
     responses = [
         FakeResponse({"status": "ready"}),
-        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"data": [{"id": "nvidia/Nemotron-3.5-Embed-1B-BF16"}]}),
         FakeResponse({"data": [{"index": 0, "embedding": [0.01] * 1024}]}),
     ]
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses) as mocked:
-        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is True
-    assert "baai/bge-m3" in message
+    assert "nvidia/Nemotron-3.5-Embed-1B-BF16" in message
     assert mocked.call_count == 3
 
 
@@ -175,14 +175,14 @@ def test_verify_nim_rejects_wrong_served_model():
         FakeResponse({"data": [{"id": "nvidia/nemotron-embed"}]}),
     ]
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses):
-        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is False
     assert "Expected model" in message
 
 
 def test_verify_nim_rejects_non_ready_health():
     with patch.object(verify_nim_embedding, "_get_json", return_value={"status": "starting"}):
-        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is False
     assert "not ready" in message
 
@@ -191,11 +191,11 @@ def test_verify_nim_rejects_non_ready_health():
 def test_verify_nim_rejects_wrong_embedding_dimensions():
     responses = [
         FakeResponse({"status": "ready"}),
-        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"data": [{"id": "nvidia/Nemotron-3.5-Embed-1B-BF16"}]}),
         FakeResponse({"data": [{"index": 0, "embedding": [0.01] * 768}]}),
     ]
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses):
-        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is False
     assert "1024-dimensional" in message
 
@@ -205,14 +205,14 @@ def test_verify_nim_polls_async_request_until_embedding_is_ready(monkeypatch):
     request_id = "12345678-1234-4234-8234-123456789012"
     responses = [
         FakeResponse({"status": "ready"}),
-        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"data": [{"id": "nvidia/Nemotron-3.5-Embed-1B-BF16"}]}),
         FakeResponse({"requestId": request_id}, status=202),
         FakeResponse({"status": "running"}),
         FakeResponse({"status": "completed", "data": [{"index": 0, "embedding": [0.02] * 1024}]}),
     ]
     monkeypatch.setattr(verify_nim_embedding.time, "sleep", lambda *_: None)
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses) as mocked:
-        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is True
     assert "valid 1024-dimensional embedding" in message
     assert mocked.call_count == 5
@@ -221,11 +221,11 @@ def test_verify_nim_polls_async_request_until_embedding_is_ready(monkeypatch):
 def test_verify_nim_rejects_async_request_without_valid_request_id():
     responses = [
         FakeResponse({"status": "ready"}),
-        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"data": [{"id": "nvidia/Nemotron-3.5-Embed-1B-BF16"}]}),
         FakeResponse({"requestId": "not-a-uuid"}, status=202),
     ]
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses):
-        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is False
     assert "valid UUID requestId" in message
 
@@ -234,12 +234,12 @@ def test_verify_nim_reports_async_inference_failure(monkeypatch):
     request_id = "12345678-1234-4234-8234-123456789012"
     responses = [
         FakeResponse({"status": "ready"}),
-        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"data": [{"id": "nvidia/Nemotron-3.5-Embed-1B-BF16"}]}),
         FakeResponse({"requestId": request_id}, status=202),
         FakeResponse({"status": "failed", "message": "model execution failed"}),
     ]
     monkeypatch.setattr(verify_nim_embedding.time, "sleep", lambda *_: None)
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses):
-        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is False
     assert "model execution failed" in message

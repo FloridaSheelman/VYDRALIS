@@ -12,8 +12,8 @@ const migrations = [
   "20261231021000_prune_brain_request_events.sql",
   "20261231022000_add_case_insensitive_memory_key_indexes.sql",
   "20261231023000_multilingual_memory_search_fallback.sql",
-  "20261231123000_add_semantic_user_memory.sql",
-  "20261231120500_add_semantic_memory_fk_index.sql"
+  "20261231120002_add_semantic_user_memory.sql",
+  "20261231120003_add_semantic_memory_fk_index.sql"
 ];
 const migrationContents = await Promise.all(migrations.map(name =>
   readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")

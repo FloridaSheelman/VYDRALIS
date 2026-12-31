@@ -40,7 +40,7 @@ def test_embedding_response_rejects_wrong_configured_dimension():
     assert error.value.status_code == 502
 
 
-def test_embed_texts_sends_bge_m3_request(monkeypatch):
+def test_embed_texts_sends_nemotron_35_passage_request(monkeypatch):
     import asyncio
     import embeddings
 
@@ -75,12 +75,14 @@ def test_embed_texts_sends_bge_m3_request(monkeypatch):
     monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
     monkeypatch.setattr(embeddings.httpx, "AsyncClient", FakeAsyncClient)
 
-    vectors = asyncio.run(embeddings.embed_texts(["question"]))
+    vectors = asyncio.run(embeddings.embed_texts(["question"], "passage"))
     assert len(vectors[0]) == 1024
     assert captured["url"] == "http://nim-embedding:8000/v1/embeddings"
     assert captured["body"] == {
         "model": "nvidia/Nemotron-3.5-Embed-1B-BF16",
         "input": ["question"],
+        "input_type": "passage",
+        "dimensions": 1024,
         "encoding_format": "float",
         "truncate": "END",
     }

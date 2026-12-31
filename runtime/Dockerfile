@@ -7,7 +7,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py model_router.py verify_runtime.py verify_nim_embedding.py ./
+COPY main.py model_router.py embeddings.py verify_runtime.py verify_nim_embedding.py ./
 RUN useradd --create-home --uid 10001 appuser
 USER appuser
 

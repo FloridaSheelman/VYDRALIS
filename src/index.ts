@@ -110,7 +110,6 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
         },
         body: JSON.stringify({
           texts: batch.map(memory => `${memory.memory_key}\n${memory.content}`.slice(0, 12000)),
-          input_type: "passage",
         }),
       });
       if (!embeddingResponse.ok) return;

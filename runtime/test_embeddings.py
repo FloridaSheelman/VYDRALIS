@@ -40,13 +40,15 @@ def test_embedding_response_rejects_wrong_configured_dimension():
     assert error.value.status_code == 502
 
 
-def test_embed_texts_sends_query_mode_and_dimensions(monkeypatch):
+def test_embed_texts_sends_bge_m3_request(monkeypatch):
     import asyncio
     import embeddings
 
     captured = {}
 
     class FakeResponse:
+        status_code = 200
+
         def raise_for_status(self):
             return None
 
@@ -81,3 +83,52 @@ def test_embed_texts_sends_query_mode_and_dimensions(monkeypatch):
         "input": ["question"],
         "encoding_format": "float",
     }
+
+
+def test_embed_texts_polls_asynchronous_nim_response(monkeypatch):
+    import asyncio
+    import embeddings
+
+    captured = {}
+
+    class FakeResponse:
+        def __init__(self, status_code, body):
+            self.status_code = status_code
+            self._body = body
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return self._body
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            self.responses = [
+                FakeResponse(202, {"requestId": "12345678-1234-4234-8234-123456789012"}),
+                FakeResponse(200, {"data": [{"index": 0, "embedding": [0.1] * 1024}]}),
+            ]
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, json):
+            captured["post_url"] = url
+            return self.responses.pop(0)
+
+        async def get(self, url):
+            captured["poll_url"] = url
+            return self.responses.pop(0)
+
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_URL", "http://nim-embedding:8000")
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
+    monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
+    monkeypatch.setattr(embeddings.httpx, "AsyncClient", FakeAsyncClient)
+
+    vectors = asyncio.run(embeddings.embed_texts(["question"]))
+    assert len(vectors[0]) == 1024
+    assert captured["post_url"] == "http://nim-embedding:8000/v1/embeddings"
+    assert captured["poll_url"] == "http://nim-embedding:8000/v1/status/12345678-1234-4234-8234-123456789012"

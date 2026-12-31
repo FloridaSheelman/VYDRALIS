@@ -72,6 +72,14 @@ Start the embedding service:
 ```bash
 docker compose --profile nvidia-embedding up -d nim-embedding runtime
 docker compose logs -f nim-embedding
+
+From the repository root, verify that the embedding NIM is actually ready and serves the requested model (not the image default):
+
+```bash
+docker compose exec runtime python verify_nim_embedding.py
+```
+
+The verifier polls the private NIM readiness endpoint and checks the exact model ID from `NVIDIA_NIM_EMBEDDING_MODEL`. It exits non-zero if readiness times out or another model is served. It does not generate embeddings; the runtime embedding tests and an authenticated end-to-end memory test are still required.
 ```
 
 Verify readiness and the served model from the private runtime container:

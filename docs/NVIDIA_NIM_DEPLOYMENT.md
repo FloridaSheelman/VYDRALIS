@@ -88,7 +88,7 @@ The harness tests six synthetic passages with 18 queries across Tajik, Russian a
 
 The database stores 1024-dimensional vectors with an active-model constraint. The semantic search RPC uses `SECURITY INVOKER` and filters both vectors and source memories by `auth.uid()`. Authenticated users can read only their own vectors and cannot insert, update or delete them.
 
-Indexing is idempotent through SHA-256 content hashes and keyset pagination. Archive cleanup is performed through a restricted service-role RPC that re-checks the source memory's active state inside the database DELETE statement. This prevents a memory that becomes active again after the Worker scan from having its vector deleted. Cleanup requests are bounded to 100 candidate IDs.
+Indexing is idempotent through SHA-256 content hashes and keyset pagination. Archive cleanup is performed through a restricted service-role RPC that re-checks the source memory's active state inside the database DELETE statement. A per-user advisory transaction lock shared with a trigger on `user_memories.is_active` serializes archive/reactivation updates against cleanup, preventing a concurrently reactivated memory from losing its vector. Cleanup requests are bounded to 100 candidate IDs.
 
 Run the SQL regression suite where a local Supabase stack with pgTAP is available:
 

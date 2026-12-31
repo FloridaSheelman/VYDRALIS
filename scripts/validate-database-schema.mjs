@@ -23,8 +23,8 @@ const migrationContents = await Promise.all(migrations.map(name =>
 
 assert.equal((schema.match(/\$\$/g) || []).length % 2, 0, "SQL dollar-quoted function blocks must be paired");
 for (const table of ["user_memories", "user_memory_settings", "user_memory_suggestions", "brain_request_events"]) {
-  assert.match(schema, new RegExp("create table if not exists public\\." + table), table + " must be in bootstrap schema");
-  assert.match(schema, new RegExp("alter table public\\." + table + " enable row level security"), table + " must enable RLS");
+  assert.match(schema, new RegExp("create table if not exists public\." + table), table + " must be in bootstrap schema");
+  assert.match(schema, new RegExp("alter table public\." + table + " enable row level security"), table + " must enable RLS");
 }
 assert.match(schema, /grant update \(status, reviewed_at\) on public\.user_memory_suggestions to authenticated/);
 assert.match(schema, /grant insert \(user_id\) on public\.brain_request_events to authenticated/);
@@ -73,12 +73,12 @@ for (const [label, sql] of [["final migration", semanticSearch], ["bootstrap sch
   const functionStart = sql.lastIndexOf("create or replace function public.search_user_memories_semantic(");
   assert.notEqual(functionStart, -1, label + " must define semantic memory search");
   const functionSql = sql.slice(functionStart);
-  assert.match(functionSql, /language sql[\\s\\S]*?stable[\\s\\S]*?security invoker/, label + " semantic search must run with caller privileges");
-  assert.match(functionSql, /e\\.user_id = \\(select auth\\.uid\\(\\)\\)/, label + " must scope embedding rows to the authenticated owner");
-  assert.match(functionSql, /m\\.user_id = \\(select auth\\.uid\\(\\)\\)/, label + " must scope joined memory rows to the authenticated owner");
-  assert.match(functionSql, /m\\.is_active = true/, label + " must exclude archived memories");
-  assert.match(functionSql, /e\\.model_id = 'baai\\/bge-m3'/, label + " must filter vectors to the active embedding model");
-  assert.match(functionSql, /limit greatest\\(1, least\\(coalesce\\(result_limit, 10\\), 10\\)\\)/, label + " must cap semantic search results");
+  assert.match(functionSql, /language sql[\s\S]*?stable[\s\S]*?security invoker/, label + " semantic search must run with caller privileges");
+  assert.match(functionSql, /e\.user_id = \(select auth\.uid\(\)\)/, label + " must scope embedding rows to the authenticated owner");
+  assert.match(functionSql, /m\.user_id = \(select auth\.uid\(\)\)/, label + " must scope joined memory rows to the authenticated owner");
+  assert.match(functionSql, /m\.is_active = true/, label + " must exclude archived memories");
+  assert.match(functionSql, /e\.model_id = 'baai\/bge-m3'/, label + " must filter vectors to the active embedding model");
+  assert.match(functionSql, /limit greatest\(1, least\(coalesce\(result_limit, 10\), 10\)\)/, label + " must cap semantic search results");
 }
 
 console.log("Database schema and migration checks passed.");

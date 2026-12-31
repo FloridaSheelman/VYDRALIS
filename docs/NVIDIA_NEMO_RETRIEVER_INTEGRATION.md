@@ -2,34 +2,36 @@
 
 ## Decision
 
-Use the current NVIDIA NeMo Retriever components as an optional private document-ingestion and retrieval path. Do not adopt the legacy NVIDIA RAG Blueprint repository as a new production dependency: its upstream repository now carries a deprecation notice. NeMo Retriever remains documented as an active modular library and NIM-backed service family.
+Use private NVIDIA NeMo Retriever components for embeddings and later document ingestion. Do not add the legacy NVIDIA RAG Blueprint repository as a production dependency: its upstream repository carries a deprecation notice.
+
+## Selected embedding model
+
+The initial model contract is `nvidia/llama-nemotron-embed-1b-v2`, with a **1024-dimensional Matryoshka output**. NVIDIA documents configurable dimensions of 384, 512, 768, 1024 and 2048, with an 8192-token maximum sequence length. The model card lists 26 evaluated languages, including Russian but **not Tajik**. Tajik retrieval therefore remains unqualified and must retain lexical fallback until a Tajik-specific benchmark proves acceptable quality.
 
 Official references:
-- NeMo Retriever overview: https://docs.nvidia.com/nemo/retriever/latest/index.html
-- NeMo Retriever 26.3 overview: https://docs.nvidia.com/nemo/retriever/26.3.0/index.html
-- NeMo Retriever supported content types: https://docs.nvidia.com/nemo/retriever/26.5.0/extraction/overview/
+- Model/API specification: https://docs.api.nvidia.com/nim/reference/nvidia-llama-nemotron-embed-1b-v2
+- NeMo Retriever embedding NIM support matrix: https://docs.nvidia.com/nim/nemo-retriever/embedding/2.2/support-matrix.html
+- Supabase pgvector and vector similarity: https://supabase.com/docs/guides/database/extensions/pgvector
+- Supabase HNSW indexes: https://supabase.com/docs/guides/ai/vector-indexes/hnsw-indexes
 
-## Current VYDRALIS baseline
+## Implemented so far
 
-The Brain gateway currently retrieves up to ten active memories using Supabase RLS-scoped PostgreSQL full-text search, then applies a bounded importance/recency fallback. This is lexical retrieval, not semantic vector search. Per-user memory ownership and Supabase RLS are the authorization boundary and must remain authoritative.
+- The Brain runtime has a private NIM embedding route contract. It requires an allow-listed private host and an explicit model identifier; public hosted model endpoints are rejected.
+- `runtime/embeddings.py` implements a bounded private embeddings client with timeout handling and strict response validation.
+- `runtime/test_embeddings.py` validates vector count, ordering, dimensions, indexes and finite numeric values.
+- Supabase now has the `extensions.vector` extension, a 1024-dimensional `user_memory_embeddings` table, owner-bound foreign key, HNSW cosine index, RLS owner-read policy and `search_user_memories_semantic` RPC.
+- The semantic RPC is `SECURITY INVOKER` and filters by `auth.uid()`; browser users cannot insert or modify embedding rows. The service role is reserved for trusted backend writes.
+- Existing full-text retrieval remains unchanged and is still the active production memory retrieval path.
 
-## Newly added private embedding route contract
+## Remaining implementation gates
 
-The runtime now exposes configuration helpers:
-- `NVIDIA_NIM_EMBEDDING_URL` — private HTTP service address, for example `http://nim-embedding:8000`.
-- `NVIDIA_NIM_EMBEDDING_MODEL` — exact embedding model identifier returned by the service.
-
-Both values are mandatory before an embedding request can be made. The endpoint is restricted to an allow-listed private host; public hosted model-provider URLs are rejected. This change adds routing/configuration and unit coverage only. It does not yet create embeddings, alter the database, or change production memory retrieval.
-
-## Next implementation gates
-
-1. Confirm the selected embedding NIM model's vector dimension, pooling/normalization behavior, maximum input length, license and GPU requirements.
-2. Add a private embedding client with bounded batch size, timeout, response-shape validation and no public-provider fallback.
-3. Choose and migrate a vector storage design only after the model dimension is fixed. Preserve one owner ID per row and enforce RLS on every read/write; never rely on a client-supplied owner ID.
-4. Add semantic retrieval as a hybrid path alongside existing lexical search, with lexical fallback if the private embedding service is unavailable.
-5. Add isolation tests proving user A cannot retrieve user B's vectors, including through filters, reranking, caches and background ingestion.
-6. Benchmark Russian, Tajik and English separately before enabling semantic retrieval in production.
+1. Add a private, authenticated runtime embedding endpoint and verify that the deployed NIM accepts the selected 1024-dimension request format.
+2. Add trusted backend embedding writes for memory create/update/approval, with content-hash idempotency and deletion cleanup.
+3. Generate query embeddings in the private runtime and connect the Worker to the semantic RPC using the user's access token so RLS remains active.
+4. Implement hybrid ranking and lexical fallback. Do not enable semantic retrieval until the embedding write and query paths both pass end-to-end tests.
+5. Add cross-user isolation tests for vector reads, writes and RPC calls.
+6. Benchmark English, Russian and Tajik separately; do not claim Tajik support based only on Russian or multilingual model marketing.
 
 ## Resource and deployment constraints
 
-NIM embedding inference requires a supported NVIDIA GPU host and an accessible model/container. The Cloudflare Worker and Android Mali GPU are not NIM inference hosts. Keep embedding NIM private on the Brain runtime network. Do not expose NGC credentials or service tokens to the browser.
+Embedding NIM requires a supported NVIDIA GPU host and a private network path. Cloudflare Workers and the user's Android Mali GPU are not NIM inference hosts. No NIM container, GPU server or model weights are currently deployed. Keep NGC credentials and runtime tokens out of the browser.

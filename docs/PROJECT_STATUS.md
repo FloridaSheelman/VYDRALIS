@@ -81,3 +81,19 @@ Not complete:
 - Runtime adapters, feature flags, end-to-end tests and production deployment remain future work.
 
 Do not mark NVIDIA runtime integration complete until a real service is connected and verified end-to-end.
+
+### NVIDIA implementation update — 🟡 Adapter implemented / live deployment pending
+
+Implemented in source:
+- Optional private NVIDIA NIM inference backend in `runtime/model_router.py`.
+- Portable OpenAI-compatible request construction in `runtime/main.py`; llama.cpp-only request options are not sent to NIM.
+- Optional GPU-enabled NIM service profile in `runtime/compose.yaml`.
+- Example NGC/NIM environment configuration in `runtime/.env.example`.
+- Tests for private NIM routing, rejection of public inference hosts and NIM payload compatibility.
+- Detailed integration and hardware/license requirements in `docs/NVIDIA_INTEGRATION.md`.
+
+Not complete:
+- No NIM container image, NGC key, GPU host or model weights have been provisioned.
+- No live NIM inference or production deployment has been verified.
+- Riva speech, DeepStream/video intelligence, Cosmos and Omniverse/OpenUSD pipelines remain design/evaluation work.
+- NeMo Retriever/RAG Blueprint has not replaced the existing RLS-scoped PostgreSQL memory retrieval.

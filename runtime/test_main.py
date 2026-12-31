@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 import main as brain_runtime
 from main import app, GenerateRequest, build_messages, parse_generation, safe_preferred_language
-from model_router import model_endpoint, model_name
+from model_router import embedding_endpoint, embedding_model_name, model_endpoint, model_name
 
 
 def payload(**overrides):
@@ -409,3 +409,49 @@ def test_model_router_rejects_unlisted_private_host(monkeypatch):
         model_endpoint("chat")
     assert error.value.status_code == 500
 
+
+
+
+def test_embedding_router_requires_private_service_configuration(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.delenv("NVIDIA_NIM_EMBEDDING_URL", raising=False)
+    with pytest.raises(HTTPException) as error:
+        embedding_endpoint()
+    assert error.value.status_code == 503
+
+
+def test_embedding_router_accepts_private_nim_service(monkeypatch):
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_URL", "http://nim-embedding:8000")
+    monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
+    assert embedding_endpoint() == "http://nim-embedding:8000"
+
+
+@pytest.mark.parametrize("endpoint", [
+    "https://integrate.api.nvidia.com/v1",
+    "http://example.com",
+    "http://nim-embedding:8000/v1",
+    "http://user:pass@nim-embedding:8000",
+])
+def test_embedding_router_rejects_public_or_unsafe_routes(monkeypatch, endpoint):
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_URL", endpoint)
+    monkeypatch.setenv("PRIVATE_MODEL_HOSTS", "nim-embedding")
+    with pytest.raises(HTTPException) as error:
+        embedding_endpoint()
+    assert error.value.status_code == 500
+
+
+def test_embedding_model_requires_explicit_model_id(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.delenv("NVIDIA_NIM_EMBEDDING_MODEL", raising=False)
+    with pytest.raises(HTTPException) as error:
+        embedding_model_name()
+    assert error.value.status_code == 503
+
+
+def test_embedding_model_uses_configured_model_id(monkeypatch):
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-1b-v2")
+    assert embedding_model_name() == "nvidia/llama-nemotron-embed-1b-v2"

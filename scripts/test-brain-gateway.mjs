@@ -85,10 +85,12 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname === "/v1/embeddings") {
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
     const body = JSON.parse(init.body);
-    assert.ok(["query", "passage"].includes(body.input_type));
     assert.ok(Array.isArray(body.texts) && body.texts.length > 0);
-    if (body.input_type === "query") assert.deepEqual(body.texts, ["hello"]);
-    else assert.ok(body.texts.every(text => text.includes("\n")));
+    if (body.texts.length === 1 && body.texts[0] === "hello") {
+      assert.deepEqual(body, { texts: ["hello"] });
+    } else {
+      assert.ok(body.texts.every(text => text.includes("\n")));
+    }
     return new Response(JSON.stringify({
       dimensions: 1024,
       data: body.texts.map((text, index) => ({ index, embedding: Array(1024).fill(0.01) })),

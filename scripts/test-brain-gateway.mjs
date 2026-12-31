@@ -450,6 +450,21 @@ try {
   assert.equal(archivedEmbeddingDeletes, deletesBeforeMalformed, "Malformed scans must not trigger destructive archive cleanup");
   assert.equal(indexedEmbeddings.length, 1);
 
+  // Malformed vector metadata must stop reconciliation before any destructive DELETE.
+  memoryIndexRows = [];
+  indexedEmbeddings = [{
+    memory_id: "abababab-abab-4bab-8bab-abababababab",
+    content_hash: "not-a-sha256-hash",
+  }];
+  const deletesBeforeMalformedIndex = archivedEmbeddingDeletes;
+  const malformedIndexResponse = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(malformedIndexResponse.status, 200);
+  assert.equal(archivedEmbeddingDeletes, deletesBeforeMalformedIndex, "Malformed embedding metadata must not authorize cleanup");
+  assert.equal(indexedEmbeddings.length, 1);
+
   // Large archive cleanup must be chunked into bounded DELETE requests.
   memoryIndexRows = [];
   const staleBatchRows = Array.from({ length: 205 }, (_, index) => ({

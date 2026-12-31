@@ -214,7 +214,7 @@ async def create_embeddings(
     authorization: str | None = Header(default=None),
 ) -> dict:
     require_runtime_token(authorization)
-    vectors = await embed_texts(payload.texts, payload.input_type)
+    vectors = await embed_texts(payload.texts)
     return {
         "model": os.getenv("NVIDIA_NIM_EMBEDDING_MODEL", ""),
         "dimensions": 1024,

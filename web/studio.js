@@ -86,8 +86,13 @@
     siteNav.addEventListener("click", () => showPane(site, "Website studio"));
     videoNav.addEventListener("click", () => showPane(video, "Video studio"));
     root.querySelectorAll("[data-wpane]").forEach(button => button.addEventListener("click", () => {
+      site.classList.add("hidden"); video.classList.add("hidden");
       siteNav.classList.remove("active"); videoNav.classList.remove("active");
     }));
+    root.querySelector("#userAvatar")?.addEventListener("click", () => {
+      site.classList.add("hidden"); video.classList.add("hidden");
+      siteNav.classList.remove("active"); videoNav.classList.remove("active");
+    });
 
     const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
     const siteForm = site.querySelector("#siteBuilderForm");

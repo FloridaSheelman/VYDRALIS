@@ -134,7 +134,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
         user_id: userId,
         embedding: `[${vectors[index]!.join(",")}]`,
         content_hash: memory.content_hash,
-        model_id: "nvidia/llama-nemotron-embed-1b-v2",
+        model_id: "baai/bge-m3",
       }));
       const upsertUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
       upsertUrl.searchParams.set("on_conflict", "memory_id");
@@ -406,7 +406,7 @@ export default {
               "content-type": "application/json",
               accept: "application/json",
             },
-            body: JSON.stringify({ texts: [message.slice(0, 1000)], input_type: "query" }),
+            body: JSON.stringify({ texts: [message.slice(0, 1000)] }),
           });
           if (embeddingResponse.ok) {
             const embeddingBody = await embeddingResponse.json() as {

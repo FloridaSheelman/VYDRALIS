@@ -53,4 +53,4 @@ The private inference gateway contract, request validation, session verification
 
 ## NVIDIA integration
 
-A modular NVIDIA integration architecture is documented in [`docs/NVIDIA_INTEGRATION.md`](docs/NVIDIA_INTEGRATION.md). It covers private AI/retrieval, speech, video intelligence, GPU inference, 3D/OpenUSD and validation. NVIDIA services remain optional; no GPU host or NVIDIA service is claimed to be deployed by this documentation change.
+A modular NVIDIA integration architecture is documented in [`docs/NVIDIA_INTEGRATION.md`](docs/NVIDIA_INTEGRATION.md). The private NIM adapter supports an optional NVIDIA inference backend; see [`docs/NVIDIA_NIM_DEPLOYMENT.md`](docs/NVIDIA_NIM_DEPLOYMENT.md) for prerequisites, configuration, startup and end-to-end verification. Speech, video intelligence, GPU acceleration and 3D/OpenUSD remain separate integration stages. No GPU host or NVIDIA service is claimed to be deployed by this documentation change.

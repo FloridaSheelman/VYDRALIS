@@ -99,7 +99,8 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       }
     }
 
-    for (let offset = 0; offset < pending.length; offset += 64) {
+    // Keep each chat request bounded; later chats continue indexing remaining memories.
+    for (let offset = 0; offset < Math.min(pending.length, 64); offset += 64) {
       const batch = pending.slice(offset, offset + 64);
       const embeddingResponse = await fetch(new URL("/v1/embeddings", env.BRAIN_RUNTIME_URL), {
         method: "POST",

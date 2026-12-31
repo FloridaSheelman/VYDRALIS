@@ -154,6 +154,8 @@ def parse_generation(raw: str, suggestions_enabled: bool) -> dict:
     output = decoded["output"].strip()
     if not output:
         raise HTTPException(status_code=502, detail="Local model returned an empty response")
+    if len(output) > 24000:
+        raise HTTPException(status_code=502, detail="Local model response exceeded the output limit")
     suggestions: list[dict] = []
     candidates = decoded.get("memory_suggestions", [])
     if suggestions_enabled and isinstance(candidates, list):

@@ -486,6 +486,6 @@ def test_embedding_endpoint_requires_runtime_token(monkeypatch):
     monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", "g" * 64)
     response = TestClient(app).post(
         "/v1/embeddings",
-        json={"texts": ["question"], "input_type": "query"},
+        json={"texts": ["question"]},
     )
     assert response.status_code == 401

@@ -133,3 +133,53 @@ def test_embed_texts_polls_asynchronous_nim_response(monkeypatch):
     assert len(vectors[0]) == 1024
     assert captured["post_url"] == "http://nim-embedding:8000/v1/embeddings"
     assert captured["poll_url"] == "http://nim-embedding:8000/v1/status/12345678-1234-4234-8234-123456789012"
+
+
+import json
+from unittest.mock import patch
+
+import verify_nim_embedding
+
+
+class FakeResponse:
+    def __init__(self, body):
+        self.body = json.dumps(body).encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return self.body
+
+
+def test_verify_nim_requires_ready_endpoint_and_expected_model():
+    responses = [
+        FakeResponse({"status": "ready"}),
+        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+    ]
+    with patch.object(verify_nim_embedding, "urlopen", side_effect=responses) as mocked:
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+    assert ok is True
+    assert "baai/bge-m3" in message
+    assert mocked.call_count == 2
+
+
+def test_verify_nim_rejects_wrong_served_model():
+    responses = [
+        FakeResponse({"status": "ready"}),
+        FakeResponse({"data": [{"id": "nvidia/nemotron-embed"}]}),
+    ]
+    with patch.object(verify_nim_embedding, "urlopen", side_effect=responses):
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+    assert ok is False
+    assert "Expected model" in message
+
+
+def test_verify_nim_rejects_non_ready_health():
+    with patch.object(verify_nim_embedding, "_get_json", return_value={"status": "starting"}):
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+    assert ok is False
+    assert "not ready" in message

@@ -126,3 +126,17 @@ body:before{background-image:radial-gradient(ellipse at 50% 0%,rgba(82,104,210,.
 .auth-modal input:focus{border-color:#9b8cff}
 .toast{background:#151d31;border-color:rgba(131,186,255,.3)}
 @media(prefers-reduced-motion:no-preference){.grok-symbol{transition:box-shadow .25s,border-color .25s}.grok-symbol:hover{box-shadow:0 0 42px rgba(123,112,255,.18);border-color:rgba(155,140,255,.6)}}
+
+/* Unified text + voice chat controls */
+.auth-oauth{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 15px}
+.auth-provider{min-height:42px;border:1px solid var(--line);border-radius:9px;background:#11182a;color:#e5e9f7;font:600 11px var(--font);cursor:pointer}
+.auth-provider span{font-weight:700;margin-right:7px;color:#b8adff}
+.auth-provider:hover{border-color:rgba(155,140,255,.55);background:#171f35}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:5px 0 14px;color:#7f8aa4;font-size:9px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:var(--line)}
+.workspace-composer{grid-template-columns:minmax(0,1fr) 40px 42px}
+.workspace-composer small{grid-column:1/4}
+.workspace-composer .ws-mic{width:38px;height:38px;border:1px solid var(--line);background:#182039;color:#c9c1ff;font-size:16px}
+.workspace-composer .ws-mic.recording{background:#522d43;color:#fff;border-color:#b75b83;animation:voicePulse 1s infinite}
+@keyframes voicePulse{50%{box-shadow:0 0 0 5px rgba(183,91,131,.14)}}
+@media(max-width:760px){.auth-oauth{grid-template-columns:1fr}.workspace-composer{grid-template-columns:minmax(0,1fr) 36px 39px}}

@@ -1,0 +1,66 @@
+# NVIDIA NIM deployment runbook
+
+This runbook turns the existing private NIM adapter into a deployable, verifiable service. It does not claim that a GPU host or NIM is already running.
+
+## Prerequisites
+
+- A Linux host with a supported NVIDIA GPU, NVIDIA driver and NVIDIA Container Toolkit.
+- Docker Engine and the Docker Compose plugin.
+- An NGC Personal API Key with access to the selected NIM container/model.
+- Review of the selected model's support matrix, license and GPU memory requirements before provisioning.
+
+The Cloudflare Worker and an Android Mali GPU cannot host CUDA/NIM inference. Run NIM on a separate supported NVIDIA GPU host.
+
+## Configure
+
+From the repository's `runtime/` directory, create a private `.env` file (never commit it):
+
+```dotenv
+BRAIN_RUNTIME_TOKEN=<random-secret-at-least-32-characters>
+BRAIN_INFERENCE_BACKEND=nvidia-nim
+NGC_API_KEY=<your-ngc-personal-api-key>
+NVIDIA_NIM_IMAGE=nvcr.io/nim/meta/llama-3.1-8b-instruct:1.8.0
+NVIDIA_NIM_URL=http://nim:8000
+NVIDIA_NIM_MODEL=meta/llama-3.1-8b-instruct
+PRIVATE_MODEL_HOSTS=llama,llama-chat,llama-code,llama-translate,llama-plan,nim,localhost,127.0.0.1
+```
+
+Use the exact image tag, model identifier and profile supported by the current NVIDIA NIM support matrix for the selected GPU. The example above is a configuration example, not a recommendation that every GPU can run this model.
+
+## Start and verify
+
+```bash
+docker compose --profile nvidia-nim up -d
+docker compose ps
+docker compose logs -f nim
+```
+
+Wait for NIM readiness. NIM can be running before the model has finished loading:
+
+```bash
+docker compose exec runtime python -c "import urllib.request; print(urllib.request.urlopen('http://nim:8000/v1/health/ready', timeout=5).read().decode())"
+```
+
+Then verify that the model is listed:
+
+```bash
+docker compose exec runtime python -c "import urllib.request; print(urllib.request.urlopen('http://nim:8000/v1/models', timeout=10).read().decode())"
+```
+
+The private runtime's authenticated `/health` endpoint reports ready only after a successful generation has also been verified. A readiness response alone is not proof that end-to-end inference works.
+
+## End-to-end smoke test
+
+Use the repository's multilingual smoke test only after the Brain Gateway and private runtime are configured. Verify a real authenticated chat generation, then test Russian, Tajik and English separately. Do not expose the NIM port publicly; keep it on the private Docker network.
+
+## Troubleshooting
+
+- `401/403` while pulling the image/model: verify NGC key validity and access rights.
+- `/v1/health/ready` returns `503`: the model is still loading or the selected profile/GPU resources are incompatible; inspect NIM logs and its support matrix.
+- Runtime says model server is unhealthy: confirm the runtime and NIM share the private Compose network and that `NVIDIA_NIM_URL=http://nim:8000`.
+- Generation fails although readiness is healthy: verify the exact model ID from `/v1/models`, then inspect the NIM logs and request compatibility.
+- Never solve an outage by silently forwarding user prompts to a public model provider.
+
+## Operational and cost gate
+
+NIM requires compatible NVIDIA hardware and can require substantial GPU memory, storage, bandwidth and ongoing GPU-host charges. NGC access, container terms and model licenses vary. Estimate the full monthly GPU cost and validate the license before enabling this backend for users.

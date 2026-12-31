@@ -27,7 +27,7 @@ Official references:
 - Supabase has the `extensions.vector` extension, a 1024-dimensional `user_memory_embeddings` table, owner-bound foreign key, HNSW cosine index, RLS owner-read policy and `search_user_memories_semantic` RPC.
 - The semantic RPC is `SECURITY INVOKER` and filters by `auth.uid()`; browser users cannot insert or modify embedding rows. The service role is reserved for trusted backend writes.
 - The Cloudflare Worker generates query embeddings through the authenticated private runtime and calls the semantic RPC with the user's access token, preserving RLS. Semantic matches are merged ahead of lexical matches; if the embedder, vector index or RPC is unavailable, the existing lexical path continues.
-- The Worker indexes up to 200 active memories per user. It reads memory and hash metadata under the user's access token, then uses the service-role key only for trusted embedding upserts. SHA-256 content hashes make indexing idempotent; changed content is re-embedded, and deleted memories cascade through the foreign key.
+- The Worker scans up to 200 active memories per user and indexes at most 64 new or changed memories per chat request to bound latency. It reads memory and hash metadata under the user's access token, then uses the service-role key only for trusted embedding upserts. SHA-256 content hashes make indexing idempotent; changed content is re-embedded, and deleted memories cascade through the foreign key.
 - Full-text retrieval remains unchanged as the fallback. The production vector table remains empty until the private NIM profile is deployed and a user chat triggers indexing.
 
 ## Remaining validation gates

@@ -251,6 +251,7 @@ try {
   assert.equal(runtimeCalls, 1);
   assert.equal(persistedMessages, 1);
   assert.equal(savedSuggestions, 0);
+  assert.equal(embeddingWrites, 2, "New active memories are indexed once through the private passage embedder");
 
   memoryConsent = true;
   memorySearchRows = [
@@ -266,6 +267,7 @@ try {
   assert.equal(runtimeCalls, 2);
   assert.equal(persistedMessages, 2);
   assert.equal(savedSuggestions, 1);
+  assert.equal(embeddingWrites, 2, "Unchanged memories must not be re-embedded");
 
   semanticSearchRows = [
     { memory_key: "semantic_only", category: "fact", content: "The user is building a multilingual assistant", importance: 5 },
@@ -283,6 +285,7 @@ try {
   assert.deepEqual(await generatedWithSemanticMemory.json(), { reply: "A real runtime response", historySaved: true, memorySuggestionsPending: 1 });
   assert.equal(runtimeCalls, 3);
   assert.equal(persistedMessages, 3);
+  assert.equal(embeddingWrites, 2);
 
   semanticSearchRows = [];
   expectedMemoryContext = [

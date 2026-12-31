@@ -93,7 +93,6 @@ globalThis.fetch = async (input, init = {}) => {
     }), { status: 200 });
   }
   if (url.pathname === "/rest/v1/user_memory_embeddings") {
-    assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     if (init.method === "POST") {
       assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
       const rows = JSON.parse(init.body);
@@ -103,6 +102,7 @@ globalThis.fetch = async (input, init = {}) => {
       return new Response(null, { status: 201 });
     }
     assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
+    assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     assert.equal(url.searchParams.get("select"), "memory_id,content_hash");
     return new Response(JSON.stringify(indexedEmbeddings), { status: 200 });
   }

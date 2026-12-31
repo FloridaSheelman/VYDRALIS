@@ -2,7 +2,7 @@
 -- Run with: supabase test db
 
 begin;
-select plan(6);
+select plan(7);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values (
@@ -24,6 +24,15 @@ values
    ('[1,' || array_to_string(array_fill(0::real, array[1023]), ',') || ']')::extensions.vector(1024),
    repeat('b', 64), 'nvidia/Nemotron-3.5-Embed-1B-BF16');
 
+select ok(
+  exists (
+    select 1 from pg_catalog.pg_trigger
+    where tgrelid = 'public.user_memories'::regclass
+      and tgname = 'user_memories_semantic_cleanup_lock'
+      and not tgisinternal
+  ),
+  'memory active-state updates share the semantic cleanup lock'
+);
 select ok(
   has_function_privilege('service_role', 'public.delete_stale_user_memory_embeddings(uuid,uuid[])', 'execute'),
   'service_role can run atomic cleanup'

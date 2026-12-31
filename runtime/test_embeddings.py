@@ -11,6 +11,7 @@ def test_embedding_response_is_ordered_by_index():
             {"index": 0, "embedding": [1, 2]},
         ]},
         2,
+        expected_dimensions=2,
     )
     assert result == [[1.0, 2.0], [3.0, 4.0]]
 

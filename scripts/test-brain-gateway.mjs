@@ -23,6 +23,7 @@ let semanticSearchRows = [];
 let indexedEmbeddings = [];
 let memoryIndexRows = null;
 let embeddingWrites = 0;
+let archivedEmbeddingDeletes = 0;
 let embeddingServiceAvailable = true;
 let semanticSearchCalls = 0;
 let expectedMemoryContext = [
@@ -102,6 +103,16 @@ globalThis.fetch = async (input, init = {}) => {
     }), { status: 200 });
   }
   if (url.pathname === "/rest/v1/user_memory_embeddings") {
+    if (init.method === "DELETE") {
+      assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
+      assert.equal(url.searchParams.get("user_id"), \`eq.\${userId}\`);
+      const filter = url.searchParams.get("memory_id");
+      assert.ok(filter?.startsWith("in.("));
+      const deletedIds = filter.slice(4, -1).split(",");
+      archivedEmbeddingDeletes += deletedIds.length;
+      indexedEmbeddings = indexedEmbeddings.filter(row => !deletedIds.includes(row.memory_id));
+      return new Response(null, { status: 204 });
+    }
     if (init.method === "POST") {
       assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
       const rows = JSON.parse(init.body);
@@ -341,6 +352,33 @@ try {
   assert.equal(rateLimitCalls, 6, "Authenticated Brain attempts are quota-checked before conversation reads");
 
   rateLimitAllowed = true;
+  // Archived memories are soft-deleted; their stale vectors must be removed.
+  const archivedId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  indexedEmbeddings.push({ memory_id: archivedId, content_hash: "a".repeat(64) });
+  const deletesBeforeArchive = archivedEmbeddingDeletes;
+  memoryIndexRows = memoryIndexRows ?? [
+    { id: "33333333-3333-4333-8333-333333333333", memory_key: "language", content: "Reply in Russian" },
+  ];
+  const archiveCleanup = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(archiveCleanup.status, 200);
+  assert.equal(archivedEmbeddingDeletes, deletesBeforeArchive + 1);
+  assert.ok(!indexedEmbeddings.some(row => row.memory_id === archivedId), "Archived memory embedding must be removed");
+
+  // Even when every memory is archived, reconciliation must still run.
+  memoryIndexRows = [];
+  indexedEmbeddings = [{ memory_id: archivedId, content_hash: "b".repeat(64) }];
+  const deletesBeforeEmpty = archivedEmbeddingDeletes;
+  const emptyMemoryCleanup = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(emptyMemoryCleanup.status, 200);
+  assert.equal(archivedEmbeddingDeletes, deletesBeforeEmpty + 1, "An empty active-memory set must still purge archived vectors");
+  assert.equal(indexedEmbeddings.length, 0);
+
   // Regression: an unindexed memory beyond the first 200 rows must not be starved.
   memoryIndexRows = Array.from({ length: 201 }, (_, index) => ({
     id: "aaaaaaaa-aaaa-4aaa-8aaa-" + String(index + 1).padStart(12, "0"),

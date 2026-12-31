@@ -568,14 +568,14 @@ grant execute on function public.search_user_memories_semantic(extensions.vector
 
 -- Switch semantic memory to the current multilingual BGE-M3 embedding model.
 alter table public.user_memory_embeddings
-  alter column model_id set default 'baai/bge-m3';
+  alter column model_id set default 'nvidia/Nemotron-3.5-Embed-1B-BF16';
 
 alter table public.user_memory_embeddings
   drop constraint if exists user_memory_embeddings_model_check;
 
 alter table public.user_memory_embeddings
   add constraint user_memory_embeddings_model_check
-  check (model_id = 'baai/bge-m3');
+  check (model_id = 'nvidia/Nemotron-3.5-Embed-1B-BF16');
 
 create or replace function public.search_user_memories_semantic(
   query_embedding extensions.vector(1024),
@@ -610,7 +610,7 @@ as $$
   where e.user_id = (select auth.uid())
     and m.user_id = (select auth.uid())
     and m.is_active = true
-    and e.model_id = 'baai/bge-m3'
+    and e.model_id = 'nvidia/Nemotron-3.5-Embed-1B-BF16'
     and query_embedding is not null
   order by e.embedding OPERATOR(extensions.<=>) query_embedding, m.importance desc, m.updated_at desc
   limit greatest(1, least(coalesce(result_limit, 10), 10));

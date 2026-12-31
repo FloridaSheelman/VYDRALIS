@@ -86,7 +86,7 @@ globalThis.fetch = async (input, init = {}) => {
     assert.ok(["query", "passage"].includes(body.input_type));
     assert.ok(Array.isArray(body.texts) && body.texts.length > 0);
     if (body.input_type === "query") assert.deepEqual(body.texts, ["hello"]);
-    else assert.ok(body.texts.every(text => text.includes("\\n")));
+    else assert.ok(body.texts.every(text => text.includes("\n")));
     return new Response(JSON.stringify({
       dimensions: 1024,
       data: body.texts.map((text, index) => ({ index, embedding: Array(1024).fill(0.01) })),

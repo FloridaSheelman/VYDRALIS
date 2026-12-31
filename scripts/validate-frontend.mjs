@@ -8,6 +8,20 @@ const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8
 const styles = await readFile(new URL("../web/styles.css", import.meta.url), "utf8");
 const config = await readFile(new URL("../web/config.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../src/index.ts", import.meta.url), "utf8");
+const jarvis = await readFile(new URL("../web/jarvis/app.js", import.meta.url), "utf8");
+const jarvisHtml = await readFile(new URL("../web/jarvis/index.html", import.meta.url), "utf8");
+const jarvisManifest = JSON.parse(await readFile(new URL("../web/jarvis/manifest.webmanifest", import.meta.url), "utf8"));
+const jarvisWorker = await readFile(new URL("../web/jarvis/sw.js", import.meta.url), "utf8");
+new vm.Script(jarvis);
+new vm.Script(jarvisWorker);
+assert.ok(jarvisHtml.includes("../config.js"), "JARVIS must use the existing public VYDRALIS config");
+assert.ok(jarvisHtml.includes("./manifest.webmanifest"), "JARVIS must load its installable PWA manifest");
+assert.equal(jarvisManifest.start_url, "/jarvis/", "JARVIS PWA must open at its own route");
+assert.equal(jarvisManifest.display, "standalone", "JARVIS PWA must install as a standalone app");
+assert.match(jarvis, /\/api\/brain\/chat/, "JARVIS must use the private VYDRALIS Brain gateway");
+assert.match(jarvis, /\/rest\/v1\/conversations/, "JARVIS must use account-owned conversation storage");
+assert.match(jarvis, /SpeechRecognition/, "JARVIS must include browser speech input");
+assert.match(jarvis, /speechSynthesis/, "JARVIS must include speech playback");
 
 const helper = app.split("\n", 1)[0];
 assert.ok(helper.startsWith("window.escapeHtml"), "Global escapeHtml helper must be the first frontend statement");

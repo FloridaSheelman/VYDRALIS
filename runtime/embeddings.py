@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from fastapi import HTTPException
@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from model_router import embedding_endpoint, embedding_model_name
 
 
-def parse_embedding_response(body: Any, expected_count: int) -> list[list[float]]:
+EMBEDDING_DIMENSIONS = 1024\n\n\ndef parse_embedding_response(body: Any, expected_count: int, expected_dimensions: int = EMBEDDING_DIMENSIONS) -> list[list[float]]:
     """Validate an OpenAI-compatible embeddings response and preserve input order."""
     if not isinstance(body, dict) or not isinstance(body.get("data"), list):
         raise HTTPException(status_code=502, detail="Private embedding service returned an invalid payload")
@@ -41,7 +41,7 @@ def parse_embedding_response(body: Any, expected_count: int) -> list[list[float]
     return [vector for vector in ordered if vector is not None]
 
 
-async def embed_texts(texts: list[str]) -> list[list[float]]:
+async def embed_texts(texts: list[str], input_type: Literal["query", "passage"] = "passage") -> list[list[float]]:
     """Create embeddings through the configured private NVIDIA NIM endpoint."""
     if not texts or len(texts) > 64 or any(not isinstance(text, str) or not text.strip() or len(text) > 12000 for text in texts):
         raise HTTPException(status_code=400, detail="Embedding input must contain 1–64 non-empty texts of at most 12000 characters")
@@ -51,7 +51,7 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=3.0)) as client:
             response = await client.post(
                 f"{endpoint}/v1/embeddings",
-                json={"model": model, "input": texts},
+                json={"model": model, "input": texts, "input_type": input_type, "dimensions": EMBEDDING_DIMENSIONS},
             )
             response.raise_for_status()
             body = response.json()
@@ -59,4 +59,4 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
         raise HTTPException(status_code=504, detail="Private embedding inference timed out")
     except (httpx.HTTPError, ValueError):
         raise HTTPException(status_code=502, detail="Private embedding inference failed")
-    return parse_embedding_response(body, len(texts))
+    return parse_embedding_response(body, len(texts), EMBEDDING_DIMENSIONS)

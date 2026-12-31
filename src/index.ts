@@ -187,7 +187,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       user_id: userId,
       embedding: `[${vectors[index]!.join(",")}]`,
       content_hash: memory.content_hash,
-      model_id: "baai/bge-m3",
+      model_id: "nvidia/Nemotron-3.5-Embed-1B-BF16",
     }));
     const upsertUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
     upsertUrl.searchParams.set("on_conflict", "memory_id");

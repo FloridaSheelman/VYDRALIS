@@ -21,6 +21,8 @@ let memorySearchRows = [];
 let semanticSearchRows = [];
 let indexedEmbeddings = [];
 let embeddingWrites = 0;
+let embeddingServiceAvailable = true;
+let semanticSearchCalls = 0;
 let expectedMemoryContext = [
   { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
   { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
@@ -84,6 +86,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === "/v1/embeddings") {
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
+    if (!embeddingServiceAvailable) return new Response(JSON.stringify({ error: "embedding service unavailable" }), { status: 503 });
     const body = JSON.parse(init.body);
     assert.ok(Array.isArray(body.texts) && body.texts.length > 0);
     if (body.texts.length === 1 && body.texts[0] === "hello") {
@@ -111,6 +114,7 @@ globalThis.fetch = async (input, init = {}) => {
     return new Response(JSON.stringify(indexedEmbeddings), { status: 200 });
   }
   if (url.pathname === "/rest/v1/rpc/search_user_memories_semantic") {
+    semanticSearchCalls++;
     assert.equal(init.method, "POST");
     assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
     const search = JSON.parse(init.body);
@@ -290,6 +294,25 @@ try {
   assert.equal(runtimeCalls, 3);
   assert.equal(persistedMessages, 3);
   assert.equal(embeddingWrites, 2);
+
+  // If private embedding inference is down, chat must continue with lexical memory only.
+  const semanticCallsBeforeFallback = semanticSearchCalls;
+  embeddingServiceAvailable = false;
+  expectedMemoryContext = [
+    { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
+    { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
+  ];
+  const generatedWithEmbeddingFallback = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(generatedWithEmbeddingFallback.status, 200);
+  assert.deepEqual(await generatedWithEmbeddingFallback.json(), { reply: "A real runtime response", historySaved: true, memorySuggestionsPending: 1 });
+  assert.equal(runtimeCalls, 4);
+  assert.equal(persistedMessages, 4);
+  assert.equal(semanticSearchCalls, semanticCallsBeforeFallback, "Semantic RPC must be skipped when embeddings are unavailable");
+  assert.equal(embeddingWrites, 2, "Embedding outage must not corrupt existing vectors");
+  embeddingServiceAvailable = true;
 
   semanticSearchRows = [];
   expectedMemoryContext = [

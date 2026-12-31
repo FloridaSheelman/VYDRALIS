@@ -150,6 +150,34 @@ def test_model_router_falls_back_to_private_chat_for_unconfigured_code_route(mon
     assert model_name("code") == "vydralis-chat-local"
 
 
+
+def test_model_router_supports_private_nvidia_nim_backend(monkeypatch):
+    monkeypatch.setenv("BRAIN_INFERENCE_BACKEND", "nvidia-nim")
+    monkeypatch.delenv("NVIDIA_NIM_URL", raising=False)
+    monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
+    monkeypatch.setenv("NVIDIA_NIM_MODEL", "nvidia/llama-3.1-nemotron")
+    assert model_endpoint("chat") == "http://nim:8000"
+    assert model_name("chat") == "nvidia/llama-3.1-nemotron"
+
+
+def test_nvidia_nim_backend_rejects_public_provider_hosts(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("BRAIN_INFERENCE_BACKEND", "nvidia-nim")
+    monkeypatch.setenv("NVIDIA_NIM_URL", "https://integrate.api.nvidia.com/v1")
+    with pytest.raises(HTTPException) as error:
+        model_endpoint("chat")
+    assert error.value.status_code == 500
+
+
+def test_nvidia_nim_backend_supports_private_custom_endpoint(monkeypatch):
+    monkeypatch.setenv("BRAIN_INFERENCE_BACKEND", "nvidia-nim")
+    monkeypatch.setenv("NVIDIA_NIM_URL", "http://nim:8000")
+    monkeypatch.setenv("NVIDIA_NIM_MODEL", "custom-nemotron")
+    monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
+    assert model_endpoint("chat") == "http://nim:8000"
+    assert model_name("chat") == "custom-nemotron"
+
 def test_model_router_rejects_external_model_providers(monkeypatch):
     from fastapi import HTTPException
 

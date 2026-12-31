@@ -340,6 +340,7 @@ try {
   assert.equal(runtimeCalls, 4);
   assert.equal(rateLimitCalls, 6, "Authenticated Brain attempts are quota-checked before conversation reads");
 
+  rateLimitAllowed = true;
   // Regression: an unindexed memory beyond the first 200 rows must not be starved.
   memoryIndexRows = Array.from({ length: 201 }, (_, index) => ({
     id: "aaaaaaaa-aaaa-4aaa-8aaa-" + String(index + 1).padStart(12, "0"),

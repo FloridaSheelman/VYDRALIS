@@ -17,7 +17,8 @@ const migrations = [
   "20261231120518_add_memory_embedding_content_hash.sql",
   "20261231120840_switch_semantic_memory_to_bge_m3.sql",
   "20261231141629_add_atomic_semantic_memory_cleanup.sql",
-  "20261231141832_switch_to_nemotron_35_embed_1b.sql"
+  "20261231141832_switch_to_nemotron_35_embed_1b.sql",
+  "20261231142241_serialize_semantic_cleanup_with_memory_state_changes.sql"
 ];
 const migrationContents = await Promise.all(migrations.map(name =>
   readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")
@@ -67,6 +68,10 @@ assert.match(migrationContents[13], /m\.is_active is true/);
 assert.match(migrationContents[13], /revoke all on function[\s\S]*?from public, anon, authenticated/);
 assert.match(migrationContents[13], /grant execute on function[\s\S]*?to service_role/);
 assert.match(schema, /delete_stale_user_memory_embeddings/);
+assert.match(migrationContents[15], /lock_user_memory_semantic_cleanup/);
+assert.match(migrationContents[15], /pg_advisory_xact_lock/);
+assert.match(migrationContents[15], /user_memories_semantic_cleanup_lock/);
+assert.match(migrationContents[15], /m\\.is_active is true/);
 assert.match(schema, /pg_catalog\.strpos/);
 assert.match(migrationContents[8], /pg_catalog\.strpos/);
 assert.match(migrationContents[5], /websearch_to_tsquery/);
@@ -87,7 +92,8 @@ assert.match(migrationContents[4], /brain_request_events/);
 
 
 const semanticCleanupTest = await readFile(new URL("../supabase/tests/user_memory_embedding_cleanup_test.sql", import.meta.url), "utf8");
-assert.ok(semanticCleanupTest.includes("select plan(6);"), "Atomic cleanup pgTAP suite must keep its assertion plan explicit");
+assert.ok(semanticCleanupTest.includes("select plan(7);"), "Atomic cleanup pgTAP suite must keep its assertion plan explicit");
+assert.match(semanticCleanupTest, /memory active-state updates share the semantic cleanup lock/);
 assert.match(semanticCleanupTest, /service_role can run atomic cleanup/);
 assert.match(semanticCleanupTest, /authenticated users cannot run atomic cleanup/);
 assert.match(semanticCleanupTest, /anonymous users cannot run atomic cleanup/);

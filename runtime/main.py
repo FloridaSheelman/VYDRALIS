@@ -70,6 +70,7 @@ class MemoryItem(BaseModel):
 class EmbeddingRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     texts: list[str] = Field(min_length=1, max_length=64)
+    input_type: Literal["passage", "query"] = "passage"
 
 
 class GenerateRequest(BaseModel):
@@ -213,7 +214,7 @@ async def create_embeddings(
     authorization: str | None = Header(default=None),
 ) -> dict:
     require_runtime_token(authorization)
-    vectors = await embed_texts(payload.texts)
+    vectors = await embed_texts(payload.texts, payload.input_type)
     return {
         "model": os.getenv("NVIDIA_NIM_EMBEDDING_MODEL", ""),
         "dimensions": 1024,

@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from uuid import UUID
 
 
 def _get_json(url: str, timeout: float) -> dict:
@@ -16,6 +18,16 @@ def _get_json(url: str, timeout: float) -> dict:
     if not isinstance(payload, dict):
         raise ValueError(f"Expected a JSON object from {url}")
     return payload
+
+
+def _post_json(url: str, body: dict, timeout: float):
+    request = Request(
+        url,
+        data=json.dumps(body).encode("utf-8"),
+        headers={"accept": "application/json", "content-type": "application/json"},
+        method="POST",
+    )
+    return urlopen(request, timeout=timeout)
 
 
 def verify_nim(base_url: str, expected_model: str, timeout: float = 10.0) -> tuple[bool, str]:
@@ -35,7 +47,40 @@ def verify_nim(base_url: str, expected_model: str, timeout: float = 10.0) -> tup
         }
         if expected_model not in served:
             return False, f"Expected model {expected_model!r}; NIM serves: {sorted(served)}"
-        return True, f"NIM is ready and serves {expected_model}"
+
+        with _post_json(
+            f"{base}/v1/embeddings",
+            {
+                "model": expected_model,
+                "input": ["VYDRALIS private embedding readiness check"],
+                "encoding_format": "float",
+                "truncate": "END",
+            },
+            timeout,
+        ) as response:
+            body = json.loads(response.read().decode("utf-8"))
+            status_code = getattr(response, "status", 200)
+        for _ in range(10):
+            if status_code != 202:
+                break
+            request_id = str(UUID(str(body.get("requestId"))))
+            time.sleep(0.1)
+            status_request = Request(f"{base}/v1/status/{request_id}", headers={"accept": "application/json"})
+            with urlopen(status_request, timeout=timeout) as response:
+                body = json.loads(response.read().decode("utf-8"))
+                status_code = getattr(response, "status", 200)
+        if status_code == 202:
+            return False, "Embedding inference is still pending after 10 status checks"
+        rows = body.get("data") if isinstance(body, dict) else None
+        if not isinstance(rows, list) or len(rows) != 1:
+            return False, "Embedding smoke test returned an unexpected item count"
+        row = rows[0]
+        vector = row.get("embedding") if isinstance(row, dict) else None
+        if not isinstance(row, dict) or row.get("index") != 0 or not isinstance(vector, list) or len(vector) != 1024:
+            return False, "Embedding smoke test did not return one 1024-dimensional vector"
+        if any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) for value in vector):
+            return False, "Embedding smoke test returned invalid vector values"
+        return True, f"NIM is ready, serves {expected_model}, and generated a valid 1024-dimensional embedding"
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, json.JSONDecodeError) as error:
         return False, f"NIM verification failed: {error}"
 

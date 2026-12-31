@@ -198,3 +198,48 @@ def test_verify_nim_rejects_wrong_embedding_dimensions():
         ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
     assert ok is False
     assert "1024-dimensional" in message
+
+
+
+def test_verify_nim_polls_async_request_until_embedding_is_ready(monkeypatch):
+    request_id = "12345678-1234-4234-8234-123456789012"
+    responses = [
+        FakeResponse({"status": "ready"}),
+        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"requestId": request_id}, status=202),
+        FakeResponse({"status": "running"}),
+        FakeResponse({"status": "completed", "data": [{"index": 0, "embedding": [0.02] * 1024}]}),
+    ]
+    monkeypatch.setattr(verify_nim_embedding.time, "sleep", lambda *_: None)
+    with patch.object(verify_nim_embedding, "urlopen", side_effect=responses) as mocked:
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+    assert ok is True
+    assert "valid 1024-dimensional embedding" in message
+    assert mocked.call_count == 5
+
+
+def test_verify_nim_rejects_async_request_without_valid_request_id():
+    responses = [
+        FakeResponse({"status": "ready"}),
+        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"requestId": "not-a-uuid"}, status=202),
+    ]
+    with patch.object(verify_nim_embedding, "urlopen", side_effect=responses):
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+    assert ok is False
+    assert "valid UUID requestId" in message
+
+
+def test_verify_nim_reports_async_inference_failure(monkeypatch):
+    request_id = "12345678-1234-4234-8234-123456789012"
+    responses = [
+        FakeResponse({"status": "ready"}),
+        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"requestId": request_id}, status=202),
+        FakeResponse({"status": "failed", "message": "model execution failed"}),
+    ]
+    monkeypatch.setattr(verify_nim_embedding.time, "sleep", lambda *_: None)
+    with patch.object(verify_nim_embedding, "urlopen", side_effect=responses):
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+    assert ok is False
+    assert "model execution failed" in message

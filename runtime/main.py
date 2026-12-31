@@ -10,7 +10,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 
-from model_router import inference_backend, model_endpoint, model_name
+from model_router import inference_backend, model_endpoint, model_name\nfrom embeddings import embed_texts
 
 RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -66,7 +66,7 @@ class MemoryItem(BaseModel):
     importance: int = Field(ge=1, le=5)
 
 
-class GenerateRequest(BaseModel):
+class EmbeddingRequest(BaseModel):\n    model_config = ConfigDict(extra="ignore")\n    texts: list[str] = Field(min_length=1, max_length=64)\n    input_type: Literal["query", "passage"] = "passage"\n\n\nclass GenerateRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     task: Literal["chat", "code", "translate", "plan"]
     input: str = Field(min_length=1, max_length=8000)
@@ -201,7 +201,7 @@ async def health(authorization: str | None = Header(default=None)) -> dict:
     return {"status": "ok", "runtime": "private", "modelServer": "healthy", "generationVerified": True}
 
 
-@app.post("/v1/generate")
+@app.post("/v1/embeddings")\nasync def create_embeddings(\n    payload: EmbeddingRequest,\n    authorization: str | None = Header(default=None),\n) -> dict:\n    require_runtime_token(authorization)\n    vectors = await embed_texts(payload.texts, payload.input_type)\n    return {\n        "model": os.getenv("NVIDIA_NIM_EMBEDDING_MODEL", ""),\n        "dimensions": 1024,\n        "data": [{"index": index, "embedding": vector} for index, vector in enumerate(vectors)],\n    }\n\n\n@app.post("/v1/generate")
 async def generate(
     payload: GenerateRequest,
     authorization: str | None = Header(default=None),

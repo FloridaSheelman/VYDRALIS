@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import math
 from uuid import UUID
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from fastapi import HTTPException
@@ -48,8 +48,8 @@ def parse_embedding_response(body: Any, expected_count: int, expected_dimensions
     return [vector for vector in ordered if vector is not None]
 
 
-async def embed_texts(texts: list[str]) -> list[list[float]]:
-    """Create embeddings through the configured private NVIDIA NIM endpoint."""
+async def embed_texts(texts: list[str], input_type: Literal["passage", "query"] = "passage") -> list[list[float]]:
+    """Create passage or query embeddings through the configured private NVIDIA NIM endpoint."""
     if not texts or len(texts) > 64 or any(not isinstance(text, str) or not text.strip() or len(text) > 12000 for text in texts):
         raise HTTPException(status_code=400, detail="Embedding input must contain 1–64 non-empty texts of at most 12000 characters")
     endpoint = embedding_endpoint()
@@ -58,7 +58,7 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=3.0)) as client:
             response = await client.post(
                 f"{endpoint}/v1/embeddings",
-                json={"model": model, "input": texts, "encoding_format": "float", "truncate": "END"},
+                json={"model": model, "input": texts, "input_type": input_type, "dimensions": EMBEDDING_DIMENSIONS, "encoding_format": "float", "truncate": "END"},
             )
             response.raise_for_status()
             body = response.json()

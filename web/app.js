@@ -451,7 +451,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
   }
   // Native browser voice input/output integrated into the same conversation thread.
   (() => {
-    const mic=$("wsMic"),status=$("wsVoiceStatus"),input=$("wsInput");
+    const mic=$("wsMic"),speaker=$("wsSpeakToggle"),status=$("wsVoiceStatus"),input=$("wsInput");
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     let recognition=null,listening=false;
     const voice={speakReplies:false,speak(text){
@@ -464,6 +464,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     }};
     window.VYDRALIS_VOICE=voice;
     if(!mic)return;
+    speaker?.addEventListener("click",()=>{voice.speakReplies=!voice.speakReplies;speaker.classList.toggle("active",voice.speakReplies);speaker.setAttribute("aria-pressed",String(voice.speakReplies));status.textContent=voice.speakReplies?"Spoken replies enabled.":"Spoken replies disabled.";});
     if(!SpeechRecognition){mic.disabled=true;mic.title="Voice input is not supported in this browser";status.textContent="Voice input is unavailable in this browser. Text chat remains available.";return;}
     recognition=new SpeechRecognition();recognition.interimResults=true;recognition.continuous=false;recognition.lang=language.value==="ru"?"ru-RU":language.value==="tg"?"tg-TJ":language.value==="nl"?"nl-NL":"en-US";
     recognition.onstart=()=>{listening=true;mic.classList.add("recording");mic.textContent="■";status.textContent="Listening… tap stop when finished.";window.VYDRALIS_BRAIN?.setSpeaking(true);};
@@ -471,8 +472,7 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     recognition.onerror=(event)=>{status.textContent=event.error==="not-allowed"?"Microphone permission was denied.":("Voice input error: "+event.error);};
     recognition.onend=()=>{listening=false;mic.classList.remove("recording");mic.textContent="🎙";window.VYDRALIS_BRAIN?.setSpeaking(false);};
     mic.addEventListener("click",()=>{try{if(listening)recognition.stop();else{recognition.lang=language.value==="ru"?"ru-RU":language.value==="tg"?"tg-TJ":language.value==="nl"?"nl-NL":"en-US";recognition.start();}}catch(error){status.textContent=error.message;}});
-    mic.addEventListener("contextmenu",e=>{e.preventDefault();voice.speakReplies=!voice.speakReplies;status.textContent=voice.speakReplies?"Spoken replies enabled. Tap and hold mic to toggle off.":"Spoken replies disabled.";});
-    mic.title="Tap: dictate. Long-press/right-click: toggle spoken replies.";
+    mic.title="Tap to dictate a message.";
   })();
   $("wsComposer").addEventListener("submit",async e=>{
     e.preventDefault();const content=$("wsInput").value.trim();if(!content)return;

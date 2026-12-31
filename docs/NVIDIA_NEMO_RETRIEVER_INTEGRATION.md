@@ -8,7 +8,8 @@ The active semantic-memory model is **NVIDIA Nemotron 3.5 Embed 1B BF16**, serve
 - NIM image: `nvcr.io/nim/nvidia/nemotron-embed:2.5`
 - Native vector size: 2048; VYDRALIS requests **1024 dimensions** to preserve the existing pgvector schema.
 - Request modes: `input_type=passage` for indexing and `input_type=query` for retrieval. These must match the model's documented retrieval contract.
-- Model card evaluation: 34 text languages, including English and Russian. Tajik is not in the published evaluation set; Tajik retrieval is an explicit experimental benchmark target and must not be described as validated in advance.
+- Modalities: `text`, `image`, and `text_image`. Images are document inputs and must use `input_type=passage`; retrieval queries remain text-only. The model supports document-page images containing text, tables, charts and infographics.
+- Model-card evaluation: 34 text languages and 18 image languages, including English and Russian. Tajik is not in either published evaluation set; Tajik retrieval is an explicit experimental benchmark target and must not be described as validated in advance.
 
 The former BGE-M3 selection has been superseded. NVIDIA's current BGE-M3 API Catalog page marks that endpoint deprecated, while the current NeMo Retriever Embedding NIM 2.5 support matrix lists Nemotron 3.5 Embed models. The current model choice therefore follows the supported NIM release rather than relying on the deprecated BGE-M3 endpoint.
 
@@ -23,7 +24,7 @@ Official references:
 ## Implemented
 
 - The Brain runtime has an authenticated private embedding endpoint and rejects public model-provider hosts.
-- The embedding client validates item count, order, indices, finite values and exactly 1024 output dimensions. It sends the explicit `input_type` and `dimensions=1024` parameters required by Nemotron 3.5 Embed.
+- The embedding client validates item count, order, indices, finite values and exactly 1024 output dimensions. It sends the explicit `input_type` and `dimensions=1024` parameters required by Nemotron 3.5 Embed. The deployment verifier now also submits a generated local PNG as an image passage to smoke-test the multimodal NIM endpoint; this verifies model capability only and does not yet add image uploads or visual-memory records to the VYDRALIS product.
 - The Worker uses passage mode when indexing and query mode when searching.
 - Supabase stores `vector(1024)` with a model-id constraint matching the active Nemotron 3.5 model.
 - The semantic RPC is `SECURITY INVOKER`, scopes both source memories and embeddings to `auth.uid()`, and excludes archived memories.

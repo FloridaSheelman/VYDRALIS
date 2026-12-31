@@ -82,6 +82,13 @@ def test_non_json_model_output_remains_plain_text():
         "memory_suggestions": [],
     }
 
+def test_malformed_json_object_is_rejected_instead_of_shown_to_user():
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as error:
+        parse_generation('{"unexpected":"field"}', False)
+    assert error.value.status_code == 502
+
 
 def test_oversized_model_output_is_rejected():
     from fastapi import HTTPException

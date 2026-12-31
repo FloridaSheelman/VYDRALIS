@@ -453,8 +453,8 @@ def test_embedding_model_requires_explicit_model_id(monkeypatch):
 
 
 def test_embedding_model_uses_configured_model_id(monkeypatch):
-    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-1b-v2")
-    assert embedding_model_name() == "nvidia/llama-nemotron-embed-1b-v2"
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
+    assert embedding_model_name() == "baai/bge-m3"
 
 
 def test_authenticated_embedding_endpoint_uses_private_embedding_client(monkeypatch):
@@ -462,25 +462,24 @@ def test_authenticated_embedding_endpoint_uses_private_embedding_client(monkeypa
 
     captured = {}
 
-    async def fake_embed_texts(texts, input_type):
+    async def fake_embed_texts(texts):
         captured["texts"] = texts
-        captured["input_type"] = input_type
         return [[0.25] * 1024 for _ in texts]
 
     secret = "f" * 64
     monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", secret)
-    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-1b-v2")
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
     monkeypatch.setattr(brain_runtime, "embed_texts", fake_embed_texts)
 
     response = TestClient(app).post(
         "/v1/embeddings",
         headers={"Authorization": "Bearer " + secret},
-        json={"texts": ["question"], "input_type": "query"},
+        json={"texts": ["question"]},
     )
     assert response.status_code == 200
     assert response.json()["dimensions"] == 1024
     assert len(response.json()["data"][0]["embedding"]) == 1024
-    assert captured == {"texts": ["question"], "input_type": "query"}
+    assert captured == {"texts": ["question"]}
 
 
 def test_embedding_endpoint_requires_runtime_token(monkeypatch):

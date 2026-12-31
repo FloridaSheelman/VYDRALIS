@@ -488,8 +488,9 @@ def test_authenticated_embedding_endpoint_uses_private_embedding_client(monkeypa
 
     captured = {}
 
-    async def fake_embed_texts(texts):
+    async def fake_embed_texts(texts, input_type):
         captured["texts"] = texts
+        captured["input_type"] = input_type
         return [[0.25] * 1024 for _ in texts]
 
     secret = "f" * 64
@@ -505,7 +506,7 @@ def test_authenticated_embedding_endpoint_uses_private_embedding_client(monkeypa
     assert response.status_code == 200
     assert response.json()["dimensions"] == 1024
     assert len(response.json()["data"][0]["embedding"]) == 1024
-    assert captured == {"texts": ["question"]}
+    assert captured == {"texts": ["question"], "input_type": "passage"}
 
 
 def test_embedding_endpoint_requires_runtime_token(monkeypatch):

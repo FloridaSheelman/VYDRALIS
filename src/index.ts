@@ -76,7 +76,8 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       const rows = await response.json() as Array<{ id?: unknown; memory_key?: unknown; content?: unknown }>;
       if (!Array.isArray(rows)) return;
       for (const row of rows) {
-        if (typeof row.id !== "string") continue;
+        // An incomplete/malformed owner scan must never authorize destructive cleanup.
+        if (typeof row.id !== "string" || !row.id) return;
         activeMemoryIds.add(row.id);
         if (typeof row.memory_key === "string" && typeof row.content === "string" && row.content.trim()) {
           validMemories.push({ id: row.id, memory_key: row.memory_key, content: row.content });

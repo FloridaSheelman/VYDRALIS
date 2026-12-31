@@ -54,7 +54,7 @@ jobs:
           python -m pip install -r runtime/requirements.txt
           bash -n runtime/download-model.sh
           python -m compileall -q runtime
-          pytest -q runtime/test_main.py
+          pytest -q runtime/test_main.py runtime/test_embeddings.py
 
       - name: Validate Cloudflare Worker bundle
         run: npx --yes wrangler@4 deploy --dry-run

@@ -149,6 +149,34 @@ export default {
         return json(request, env, { error: "Authentication service unavailable" }, 502);
       }
 
+      if (!env.BRAIN_RUNTIME_URL || !env.BRAIN_RUNTIME_TOKEN) {
+        return json(request, env, { error: "VYDRALIS Brain inference runtime is not connected yet" }, 503);
+      }
+
+      // Append-only RLS event with a database trigger enforcing 20 requests per minute.
+      try {
+        const rateLimit = await fetch(new URL("/rest/v1/brain_request_events", env.SUPABASE_URL), {
+          method: "POST",
+          headers: {
+            apikey: env.SUPABASE_ANON_KEY,
+            authorization: `Bearer ${token}`,
+            "content-type": "application/json",
+            prefer: "return=minimal",
+          },
+          body: JSON.stringify({ user_id: user.id }),
+        });
+        if (!rateLimit.ok) {
+          const failure = await rateLimit.json().catch(() => ({})) as { message?: unknown; code?: unknown };
+          if (rateLimit.status === 400 &&
+              (failure.message === "brain_rate_limit_exceeded" || failure.code === "P0001")) {
+            return json(request, env, { error: "Brain request limit reached. Try again in one minute." }, 429);
+          }
+          return json(request, env, { error: "Could not verify Brain request quota" }, 503);
+        }
+      } catch {
+        return json(request, env, { error: "Could not verify Brain request quota" }, 503);
+      }
+
       try {
         const ownershipUrl = new URL("/rest/v1/conversations", env.SUPABASE_URL);
         ownershipUrl.searchParams.set("select", "id");
@@ -209,30 +237,6 @@ export default {
 
       if (!env.BRAIN_RUNTIME_URL || !env.BRAIN_RUNTIME_TOKEN) {
         return json(request, env, { error: "VYDRALIS Brain inference runtime is not connected yet" }, 503);
-      }
-
-      // Append-only RLS event with a database trigger enforcing 20 requests per minute.
-      try {
-        const rateLimit = await fetch(new URL("/rest/v1/brain_request_events", env.SUPABASE_URL), {
-          method: "POST",
-          headers: {
-            apikey: env.SUPABASE_ANON_KEY,
-            authorization: `Bearer ${token}`,
-            "content-type": "application/json",
-            prefer: "return=minimal",
-          },
-          body: JSON.stringify({ user_id: user.id }),
-        });
-        if (!rateLimit.ok) {
-          const failure = await rateLimit.json().catch(() => ({})) as { message?: unknown; code?: unknown };
-          if (rateLimit.status === 400 &&
-              (failure.message === "brain_rate_limit_exceeded" || failure.code === "P0001")) {
-            return json(request, env, { error: "Brain request limit reached. Try again in one minute." }, 429);
-          }
-          return json(request, env, { error: "Could not verify Brain request quota" }, 503);
-        }
-      } catch {
-        return json(request, env, { error: "Could not verify Brain request quota" }, 503);
       }
 
       // Retrieve relevant memories with RLS-scoped full-text search, then fall back to importance/recency.

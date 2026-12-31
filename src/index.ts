@@ -48,35 +48,38 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return;
 
   const pageSize = 200;
-  const maxPages = 50; // Bound one chat request to at most 10,000 memories per table.
+  const maxPages = 50;
   const pageHeaders = (offset: number, end: number): HeadersInit => ({
     apikey: env.SUPABASE_ANON_KEY!,
-    authorization: `Bearer ${userToken}`,
+    authorization: \`Bearer \${userToken}\`,
     accept: "application/json",
     "range-unit": "items",
-    range: `${offset}-${end}`,
+    range: \`\${offset}-\${end}\`,
   });
 
   try {
-    // PostgREST pagination is essential: a fixed first-page query permanently starved
-    // memories older than the first 200 rows.
+    const activeMemoryIds = new Set<string>();
     const validMemories: Array<{ id: string; memory_key: string; content: string }> = [];
     let memoriesComplete = false;
+
+    // Read every active memory page. Keep IDs even when content is currently empty:
+    // an existing embedding must not be mistaken for an archived memory.
     for (let page = 0; page < maxPages; page++) {
       const offset = page * pageSize;
-      const memoriesUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
-      memoriesUrl.searchParams.set("select", "id,memory_key,content");
-      memoriesUrl.searchParams.set("user_id", `eq.${userId}`);
-      memoriesUrl.searchParams.set("is_active", "eq.true");
-      memoriesUrl.searchParams.set("order", "updated_at.desc,id.asc");
-      memoriesUrl.searchParams.set("limit", String(pageSize));
-      const response = await fetch(memoriesUrl, { headers: pageHeaders(offset, offset + pageSize - 1) });
+      const url = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
+      url.searchParams.set("select", "id,memory_key,content");
+      url.searchParams.set("user_id", \`eq.\${userId}\`);
+      url.searchParams.set("is_active", "eq.true");
+      url.searchParams.set("order", "updated_at.desc,id.asc");
+      url.searchParams.set("limit", String(pageSize));
+      const response = await fetch(url, { headers: pageHeaders(offset, offset + pageSize - 1) });
       if (!response.ok) return;
       const rows = await response.json() as Array<{ id?: unknown; memory_key?: unknown; content?: unknown }>;
       if (!Array.isArray(rows)) return;
       for (const row of rows) {
-        if (typeof row.id === "string" && typeof row.memory_key === "string" &&
-            typeof row.content === "string" && row.content.trim().length > 0) {
+        if (typeof row.id !== "string") continue;
+        activeMemoryIds.add(row.id);
+        if (typeof row.memory_key === "string" && typeof row.content === "string" && row.content.trim()) {
           validMemories.push({ id: row.id, memory_key: row.memory_key, content: row.content });
         }
       }
@@ -85,19 +88,18 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
         break;
       }
     }
-    // Never silently claim a complete scan when the safety cap was reached.
-    if (!memoriesComplete || validMemories.length === 0) return;
+    if (!memoriesComplete) return;
 
     const hashes = new Map<string, string>();
     let indexedComplete = false;
     for (let page = 0; page < maxPages; page++) {
       const offset = page * pageSize;
-      const indexedUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
-      indexedUrl.searchParams.set("select", "memory_id,content_hash");
-      indexedUrl.searchParams.set("user_id", `eq.${userId}`);
-      indexedUrl.searchParams.set("order", "memory_id.asc");
-      indexedUrl.searchParams.set("limit", String(pageSize));
-      const response = await fetch(indexedUrl, { headers: pageHeaders(offset, offset + pageSize - 1) });
+      const url = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
+      url.searchParams.set("select", "memory_id,content_hash");
+      url.searchParams.set("user_id", \`eq.\${userId}\`);
+      url.searchParams.set("order", "memory_id.asc");
+      url.searchParams.set("limit", String(pageSize));
+      const response = await fetch(url, { headers: pageHeaders(offset, offset + pageSize - 1) });
       if (!response.ok) return;
       const rows = await response.json() as Array<{ memory_id?: unknown; content_hash?: unknown }>;
       if (!Array.isArray(rows)) return;
@@ -113,23 +115,43 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
     }
     if (!indexedComplete) return;
 
+    // Archive is a soft-delete, so the FK cascade cannot remove its vector.
+    // Reconcile stale vectors only after both owner-scoped scans completed.
+    const staleIds = [...hashes.keys()].filter(memoryId => !activeMemoryIds.has(memoryId));
+    for (let offset = 0; offset < staleIds.length; offset += 100) {
+      const batch = staleIds.slice(offset, offset + 100);
+      const url = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
+      url.searchParams.set("user_id", \`eq.\${userId}\`);
+      url.searchParams.set("memory_id", \`in.(\${batch.join(",")})\`);
+      const response = await fetch(url, {
+        method: "DELETE",
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          authorization: \`Bearer \${env.SUPABASE_SERVICE_ROLE_KEY}\`,
+          prefer: "return=minimal",
+        },
+      });
+      if (!response.ok) return;
+      for (const memoryId of batch) hashes.delete(memoryId);
+    }
+
     const pending: Array<{ id: string; memory_key: string; content: string; content_hash: string }> = [];
     for (const memory of validMemories) {
-      const contentHash = await sha256Hex(`${memory.memory_key}\n${memory.content}`);
+      const contentHash = await sha256Hex(\`\${memory.memory_key}\\n\${memory.content}\`);
       if (hashes.get(memory.id) !== contentHash) pending.push({ ...memory, content_hash: contentHash });
       if (pending.length >= 64) break;
     }
-
     if (pending.length === 0) return;
+
     const embeddingResponse = await fetch(new URL("/v1/embeddings", env.BRAIN_RUNTIME_URL), {
       method: "POST",
       headers: {
-        authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`,
+        authorization: \`Bearer \${env.BRAIN_RUNTIME_TOKEN}\`,
         "content-type": "application/json",
         accept: "application/json",
       },
       body: JSON.stringify({
-        texts: pending.map(memory => `${memory.memory_key}\n${memory.content}`.slice(0, 12000)),
+        texts: pending.map(memory => \`\${memory.memory_key}\\n\${memory.content}\`.slice(0, 12000)),
       }),
     });
     if (!embeddingResponse.ok) return;
@@ -151,7 +173,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
     const upsertRows = pending.map((memory, index) => ({
       memory_id: memory.id,
       user_id: userId,
-      embedding: `[${vectors[index]!.join(",")}]`,
+      embedding: \`[\${vectors[index]!.join(",")}]\`,
       content_hash: memory.content_hash,
       model_id: "baai/bge-m3",
     }));
@@ -161,7 +183,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       method: "POST",
       headers: {
         apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        authorization: \`Bearer \${env.SUPABASE_SERVICE_ROLE_KEY}\`,
         "content-type": "application/json",
         prefer: "resolution=merge-duplicates,return=minimal",
       },
@@ -169,7 +191,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
     });
     if (!upsertResponse.ok) return;
   } catch {
-    // Memory indexing is best-effort. Existing lexical retrieval remains available.
+    // Indexing and reconciliation are best-effort; lexical retrieval remains available.
   }
 }
 

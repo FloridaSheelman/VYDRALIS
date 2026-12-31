@@ -51,10 +51,10 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
   const maxPages = 50;
   const pageHeaders = (offset: number, end: number): HeadersInit => ({
     apikey: env.SUPABASE_ANON_KEY!,
-    authorization: \`Bearer \${userToken}\`,
+    authorization: `Bearer ${userToken}`,
     accept: "application/json",
     "range-unit": "items",
-    range: \`\${offset}-\${end}\`,
+    range: `${offset}-${end}`,
   });
 
   try {
@@ -68,7 +68,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       const offset = page * pageSize;
       const url = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
       url.searchParams.set("select", "id,memory_key,content");
-      url.searchParams.set("user_id", \`eq.\${userId}\`);
+      url.searchParams.set("user_id", `eq.${userId}`);
       url.searchParams.set("is_active", "eq.true");
       url.searchParams.set("order", "updated_at.desc,id.asc");
       url.searchParams.set("limit", String(pageSize));
@@ -96,7 +96,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       const offset = page * pageSize;
       const url = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
       url.searchParams.set("select", "memory_id,content_hash");
-      url.searchParams.set("user_id", \`eq.\${userId}\`);
+      url.searchParams.set("user_id", `eq.${userId}`);
       url.searchParams.set("order", "memory_id.asc");
       url.searchParams.set("limit", String(pageSize));
       const response = await fetch(url, { headers: pageHeaders(offset, offset + pageSize - 1) });
@@ -121,13 +121,13 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
     for (let offset = 0; offset < staleIds.length; offset += 100) {
       const batch = staleIds.slice(offset, offset + 100);
       const url = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
-      url.searchParams.set("user_id", \`eq.\${userId}\`);
-      url.searchParams.set("memory_id", \`in.(\${batch.join(",")})\`);
+      url.searchParams.set("user_id", `eq.${userId}`);
+      url.searchParams.set("memory_id", `in.(${batch.join(",")})`);
       const response = await fetch(url, {
         method: "DELETE",
         headers: {
           apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-          authorization: \`Bearer \${env.SUPABASE_SERVICE_ROLE_KEY}\`,
+          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
           prefer: "return=minimal",
         },
       });
@@ -137,7 +137,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
 
     const pending: Array<{ id: string; memory_key: string; content: string; content_hash: string }> = [];
     for (const memory of validMemories) {
-      const contentHash = await sha256Hex(\`\${memory.memory_key}\\n\${memory.content}\`);
+      const contentHash = await sha256Hex(`${memory.memory_key}\n${memory.content}`);
       if (hashes.get(memory.id) !== contentHash) pending.push({ ...memory, content_hash: contentHash });
       if (pending.length >= 64) break;
     }
@@ -146,12 +146,12 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
     const embeddingResponse = await fetch(new URL("/v1/embeddings", env.BRAIN_RUNTIME_URL), {
       method: "POST",
       headers: {
-        authorization: \`Bearer \${env.BRAIN_RUNTIME_TOKEN}\`,
+        authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`,
         "content-type": "application/json",
         accept: "application/json",
       },
       body: JSON.stringify({
-        texts: pending.map(memory => \`\${memory.memory_key}\\n\${memory.content}\`.slice(0, 12000)),
+        texts: pending.map(memory => `${memory.memory_key}\n${memory.content}`.slice(0, 12000)),
       }),
     });
     if (!embeddingResponse.ok) return;
@@ -173,7 +173,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
     const upsertRows = pending.map((memory, index) => ({
       memory_id: memory.id,
       user_id: userId,
-      embedding: \`[\${vectors[index]!.join(",")}]\`,
+      embedding: `[${vectors[index]!.join(",")}]`,
       content_hash: memory.content_hash,
       model_id: "baai/bge-m3",
     }));
@@ -183,7 +183,7 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       method: "POST",
       headers: {
         apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-        authorization: \`Bearer \${env.SUPABASE_SERVICE_ROLE_KEY}\`,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
         "content-type": "application/json",
         prefer: "resolution=merge-duplicates,return=minimal",
       },

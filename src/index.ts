@@ -47,109 +47,127 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
   if (!env.SUPABASE_SERVICE_ROLE_KEY || !env.BRAIN_RUNTIME_URL || !env.BRAIN_RUNTIME_TOKEN ||
       !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return;
 
-  try {
-    const memoriesUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
-    memoriesUrl.searchParams.set("select", "id,memory_key,content");
-    memoriesUrl.searchParams.set("user_id", `eq.${userId}`);
-    memoriesUrl.searchParams.set("is_active", "eq.true");
-    memoriesUrl.searchParams.set("order", "updated_at.desc");
-    memoriesUrl.searchParams.set("limit", "200");
-    const memoriesResponse = await fetch(memoriesUrl, {
-      headers: {
-        apikey: env.SUPABASE_ANON_KEY,
-        authorization: `Bearer ${userToken}`,
-        accept: "application/json",
-      },
-    });
-    if (!memoriesResponse.ok) return;
-    const memories = await memoriesResponse.json() as Array<{
-      id?: unknown; memory_key?: unknown; content?: unknown;
-    }>;
-    const validMemories = memories.filter((row): row is { id: string; memory_key: string; content: string } =>
-      typeof row.id === "string" && typeof row.memory_key === "string" &&
-      typeof row.content === "string" && row.content.trim().length > 0
-    );
-    if (validMemories.length === 0) return;
+  const pageSize = 200;
+  const maxPages = 50; // Bound one chat request to at most 10,000 memories per table.
+  const pageHeaders = (offset: number, end: number): HeadersInit => ({
+    apikey: env.SUPABASE_ANON_KEY!,
+    authorization: `Bearer ${userToken}`,
+    accept: "application/json",
+    "range-unit": "items",
+    range: `${offset}-${end}`,
+  });
 
-    const indexedUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
-    indexedUrl.searchParams.set("select", "memory_id,content_hash");
-    indexedUrl.searchParams.set("user_id", `eq.${userId}`);
-    indexedUrl.searchParams.set("limit", "200");
-    const indexedResponse = await fetch(indexedUrl, {
-      headers: {
-        apikey: env.SUPABASE_ANON_KEY,
-        authorization: `Bearer ${userToken}`,
-        accept: "application/json",
-      },
-    });
-    if (!indexedResponse.ok) return;
-    const indexedRows = await indexedResponse.json() as Array<{ memory_id?: unknown; content_hash?: unknown }>;
-    const hashes = new Map<string, string>();
-    for (const row of indexedRows) {
-      if (typeof row.memory_id === "string" && typeof row.content_hash === "string") {
-        hashes.set(row.memory_id, row.content_hash);
+  try {
+    // PostgREST pagination is essential: a fixed first-page query permanently starved
+    // memories older than the first 200 rows.
+    const validMemories: Array<{ id: string; memory_key: string; content: string }> = [];
+    let memoriesComplete = false;
+    for (let page = 0; page < maxPages; page++) {
+      const offset = page * pageSize;
+      const memoriesUrl = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
+      memoriesUrl.searchParams.set("select", "id,memory_key,content");
+      memoriesUrl.searchParams.set("user_id", `eq.${userId}`);
+      memoriesUrl.searchParams.set("is_active", "eq.true");
+      memoriesUrl.searchParams.set("order", "updated_at.desc,id.asc");
+      memoriesUrl.searchParams.set("limit", String(pageSize));
+      const response = await fetch(memoriesUrl, { headers: pageHeaders(offset, offset + pageSize - 1) });
+      if (!response.ok) return;
+      const rows = await response.json() as Array<{ id?: unknown; memory_key?: unknown; content?: unknown }>;
+      if (!Array.isArray(rows)) return;
+      for (const row of rows) {
+        if (typeof row.id === "string" && typeof row.memory_key === "string" &&
+            typeof row.content === "string" && row.content.trim().length > 0) {
+          validMemories.push({ id: row.id, memory_key: row.memory_key, content: row.content });
+        }
+      }
+      if (rows.length < pageSize) {
+        memoriesComplete = true;
+        break;
       }
     }
+    // Never silently claim a complete scan when the safety cap was reached.
+    if (!memoriesComplete || validMemories.length === 0) return;
+
+    const hashes = new Map<string, string>();
+    let indexedComplete = false;
+    for (let page = 0; page < maxPages; page++) {
+      const offset = page * pageSize;
+      const indexedUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
+      indexedUrl.searchParams.set("select", "memory_id,content_hash");
+      indexedUrl.searchParams.set("user_id", `eq.${userId}`);
+      indexedUrl.searchParams.set("order", "memory_id.asc");
+      indexedUrl.searchParams.set("limit", String(pageSize));
+      const response = await fetch(indexedUrl, { headers: pageHeaders(offset, offset + pageSize - 1) });
+      if (!response.ok) return;
+      const rows = await response.json() as Array<{ memory_id?: unknown; content_hash?: unknown }>;
+      if (!Array.isArray(rows)) return;
+      for (const row of rows) {
+        if (typeof row.memory_id === "string" && typeof row.content_hash === "string") {
+          hashes.set(row.memory_id, row.content_hash);
+        }
+      }
+      if (rows.length < pageSize) {
+        indexedComplete = true;
+        break;
+      }
+    }
+    if (!indexedComplete) return;
 
     const pending: Array<{ id: string; memory_key: string; content: string; content_hash: string }> = [];
     for (const memory of validMemories) {
       const contentHash = await sha256Hex(`${memory.memory_key}\n${memory.content}`);
-      if (hashes.get(memory.id) !== contentHash) {
-        pending.push({ ...memory, content_hash: contentHash });
-      }
+      if (hashes.get(memory.id) !== contentHash) pending.push({ ...memory, content_hash: contentHash });
+      if (pending.length >= 64) break;
     }
 
-    // Keep each chat request bounded; later chats continue indexing remaining memories.
-    for (let offset = 0; offset < Math.min(pending.length, 64); offset += 64) {
-      const batch = pending.slice(offset, offset + 64);
-      const embeddingResponse = await fetch(new URL("/v1/embeddings", env.BRAIN_RUNTIME_URL), {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`,
-          "content-type": "application/json",
-          accept: "application/json",
-        },
-        body: JSON.stringify({
-          texts: batch.map(memory => `${memory.memory_key}\n${memory.content}`.slice(0, 12000)),
-        }),
-      });
-      if (!embeddingResponse.ok) return;
-      const embeddingBody = await embeddingResponse.json() as {
-        data?: Array<{ index?: unknown; embedding?: unknown }>;
-      };
-      if (!Array.isArray(embeddingBody.data) || embeddingBody.data.length !== batch.length) return;
+    if (pending.length === 0) return;
+    const embeddingResponse = await fetch(new URL("/v1/embeddings", env.BRAIN_RUNTIME_URL), {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${env.BRAIN_RUNTIME_TOKEN}`,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        texts: pending.map(memory => `${memory.memory_key}\n${memory.content}`.slice(0, 12000)),
+      }),
+    });
+    if (!embeddingResponse.ok) return;
+    const embeddingBody = await embeddingResponse.json() as {
+      data?: Array<{ index?: unknown; embedding?: unknown }>;
+    };
+    if (!Array.isArray(embeddingBody.data) || embeddingBody.data.length !== pending.length) return;
 
-      const vectors: Array<number[] | undefined> = new Array(batch.length);
-      for (const row of embeddingBody.data) {
-        if (typeof row.index !== "number" || !Number.isInteger(row.index) ||
-            row.index < 0 || row.index >= batch.length ||
-            !Array.isArray(row.embedding) || row.embedding.length !== 1024 ||
-            !row.embedding.every(value => typeof value === "number" && Number.isFinite(value))) return;
-        vectors[row.index] = row.embedding as number[];
-      }
-      if (vectors.some(vector => !vector)) return;
-
-      const upsertRows = batch.map((memory, index) => ({
-        memory_id: memory.id,
-        user_id: userId,
-        embedding: `[${vectors[index]!.join(",")}]`,
-        content_hash: memory.content_hash,
-        model_id: "baai/bge-m3",
-      }));
-      const upsertUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
-      upsertUrl.searchParams.set("on_conflict", "memory_id");
-      const upsertResponse = await fetch(upsertUrl, {
-        method: "POST",
-        headers: {
-          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-          "content-type": "application/json",
-          prefer: "resolution=merge-duplicates,return=minimal",
-        },
-        body: JSON.stringify(upsertRows),
-      });
-      if (!upsertResponse.ok) return;
+    const vectors: Array<number[] | undefined> = new Array(pending.length);
+    for (const row of embeddingBody.data) {
+      if (typeof row.index !== "number" || !Number.isInteger(row.index) ||
+          row.index < 0 || row.index >= pending.length ||
+          !Array.isArray(row.embedding) || row.embedding.length !== 1024 ||
+          !row.embedding.every(value => typeof value === "number" && Number.isFinite(value))) return;
+      vectors[row.index] = row.embedding as number[];
     }
+    if (vectors.some(vector => !vector)) return;
+
+    const upsertRows = pending.map((memory, index) => ({
+      memory_id: memory.id,
+      user_id: userId,
+      embedding: `[${vectors[index]!.join(",")}]`,
+      content_hash: memory.content_hash,
+      model_id: "baai/bge-m3",
+    }));
+    const upsertUrl = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
+    upsertUrl.searchParams.set("on_conflict", "memory_id");
+    const upsertResponse = await fetch(upsertUrl, {
+      method: "POST",
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        "content-type": "application/json",
+        prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify(upsertRows),
+    });
+    if (!upsertResponse.ok) return;
   } catch {
     // Memory indexing is best-effort. Existing lexical retrieval remains available.
   }

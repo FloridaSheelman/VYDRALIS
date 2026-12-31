@@ -244,6 +244,29 @@ try {
   assert.equal(persistedMessages, 2);
   assert.equal(savedSuggestions, 1);
 
+  semanticSearchRows = [
+    { memory_key: "semantic_only", category: "fact", content: "The user is building a multilingual assistant", importance: 5 },
+  ];
+  expectedMemoryContext = [
+    { key: "semantic_only", category: "fact", content: "The user is building a multilingual assistant", importance: 5 },
+    { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
+    { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
+  ];
+  const generatedWithSemanticMemory = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(generatedWithSemanticMemory.status, 200);
+  assert.deepEqual(await generatedWithSemanticMemory.json(), { reply: "A real runtime response", historySaved: true, memorySuggestionsPending: 1 });
+  assert.equal(runtimeCalls, 3);
+  assert.equal(persistedMessages, 3);
+
+  semanticSearchRows = [];
+  expectedMemoryContext = [
+    { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
+    { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
+  ];
+
   const ownershipCallsBeforeLimitedRequest = ownershipCalls;
   rateLimitAllowed = false;
   const limited = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {

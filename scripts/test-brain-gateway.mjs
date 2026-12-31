@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import worker from "../src/index.ts";
 
 const userId = "11111111-1111-4111-8111-111111111111";
@@ -20,6 +21,7 @@ let ownershipCalls = 0;
 let memorySearchRows = [];
 let semanticSearchRows = [];
 let indexedEmbeddings = [];
+let memoryIndexRows = null;
 let embeddingWrites = 0;
 let embeddingServiceAvailable = true;
 let semanticSearchCalls = 0;
@@ -111,7 +113,10 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     assert.equal(url.searchParams.get("select"), "memory_id,content_hash");
-    return new Response(JSON.stringify(indexedEmbeddings), { status: 200 });
+    const range = new Headers(init.headers).get("range");
+    assert.ok(range, "Semantic index scans must use explicit PostgREST range pagination");
+    const [rangeStart, rangeEnd] = range.split("-").map(Number);
+    return new Response(JSON.stringify(indexedEmbeddings.slice(rangeStart, rangeEnd + 1)), { status: 200 });
   }
   if (url.pathname === "/rest/v1/rpc/search_user_memories_semantic") {
     semanticSearchCalls++;
@@ -131,7 +136,11 @@ globalThis.fetch = async (input, init = {}) => {
       { id: "55555555-5555-4555-8555-555555555555", memory_key: "archived_key", category: "fact", content: "Archived memory", importance: 3, is_active: false },
     ];
     if (url.searchParams.get("select") === "id,memory_key,content") {
-      return new Response(JSON.stringify(memoryRows.filter(row => row.is_active).map(({ id, memory_key, content }) => ({ id, memory_key, content }))), { status: 200 });
+      const range = new Headers(init.headers).get("range");
+      assert.ok(range, "Active memories must be scanned with explicit PostgREST range pagination");
+      const [rangeStart, rangeEnd] = range.split("-").map(Number);
+      const rows = memoryIndexRows ?? memoryRows.filter(row => row.is_active).map(({ id, memory_key, content }) => ({ id, memory_key, content }));
+      return new Response(JSON.stringify(rows.slice(rangeStart, rangeEnd + 1)), { status: 200 });
     }
     if (url.searchParams.get("select") === "memory_key") {
       assert.equal(url.searchParams.get("is_active"), null, "Duplicate detection must include archived keys");
@@ -330,6 +339,25 @@ try {
   assert.equal(ownershipCalls, ownershipCallsBeforeLimitedRequest, "Rate-limited requests must not read conversation history");
   assert.equal(runtimeCalls, 4);
   assert.equal(rateLimitCalls, 6, "Authenticated Brain attempts are quota-checked before conversation reads");
+
+  // Regression: an unindexed memory beyond the first 200 rows must not be starved.
+  memoryIndexRows = Array.from({ length: 201 }, (_, index) => ({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-" + String(index + 1).padStart(12, "0"),
+    memory_key: "memory_" + (index + 1),
+    content: "Memory content " + (index + 1),
+  }));
+  indexedEmbeddings = memoryIndexRows.slice(0, 200).map(row => ({
+    memory_id: row.id,
+    content_hash: createHash("sha256").update(row.memory_key + "\n" + row.content).digest("hex"),
+  }));
+  const writesBeforePagination = embeddingWrites;
+  const paginatedIndexing = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(paginatedIndexing.status, 200);
+  assert.equal(embeddingWrites, writesBeforePagination + 1, "The 201st memory must be embedded after the first 200 are already indexed");
+  assert.equal(indexedEmbeddings[0].memory_id, memoryIndexRows[200].id, "Pagination must advance beyond the first page");
 
   console.log("VYDRALIS Brain gateway tests passed.");
 } finally {

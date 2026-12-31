@@ -79,3 +79,22 @@ VYDRALIS will use NVIDIA components where they provide a concrete capability. Th
 - TensorRT: https://developer.nvidia.com/tensorrt
 - NVIDIA AI Enterprise application software overview: https://docs.nvidia.com/ai-enterprise/software/latest/application-software.html
 - Omniverse technical requirements: https://docs.omniverse.nvidia.com/dev-overview/latest/common/technical-requirements.html
+
+## Implementation update — private NVIDIA NIM adapter
+
+The Brain runtime now has an opt-in NIM-compatible inference backend:
+- Set `BRAIN_INFERENCE_BACKEND=nvidia-nim` and configure `NVIDIA_NIM_URL` / `NVIDIA_NIM_MODEL`.
+- The router accepts only allow-listed private HTTP hosts; public hosted inference endpoints are rejected.
+- NIM requests use a portable OpenAI-compatible chat payload and omit llama.cpp-only sampling/template fields.
+- `runtime/compose.yaml` contains an optional `nvidia-nim` profile with GPU reservation and NGC credential injection.
+- Unit tests cover private routing, public-host rejection and portable NIM request construction.
+
+This is an adapter and deployment profile, not proof that a NIM model is running. A model-specific NIM image, valid NGC credentials, compatible NVIDIA GPU/driver, model license acceptance and a successful live generation test are still required.
+
+## Remaining NVIDIA work
+
+- Speech: add and validate a private Riva/Nemotron Speech ASR/TTS adapter, including Tajik/Russian/English quality checks and authenticated media handling.
+- Video: distinguish video understanding (DeepStream / VSS) from timeline editing and export; implement a private job API, storage ownership, quotas and worker orchestration before enabling models.
+- 3D: use OpenUSD/Omniverse for creator-side assets and simulation; publish optimized web-ready assets rather than making Omniverse a runtime dependency.
+- Retrieval: benchmark NeMo Retriever/RAG Blueprint against the existing RLS-scoped PostgreSQL retrieval before replacing it. Tenant authorization must remain in Supabase.
+- Production: provision a supported NVIDIA GPU host, deploy the model-specific container, configure secrets outside Git, run authenticated end-to-end generation and measure latency/cost.

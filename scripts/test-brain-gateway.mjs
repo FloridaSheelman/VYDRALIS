@@ -18,7 +18,9 @@ let rateLimitAllowed = true;
 let rateLimitCalls = 0;
 let ownershipCalls = 0;
 let memorySearchRows = [];
-let semanticSearchRows = [];\nlet indexedEmbeddings = [];\nlet embeddingWrites = 0;
+let semanticSearchRows = [];
+let indexedEmbeddings = [];
+let embeddingWrites = 0;
 let expectedMemoryContext = [
   { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
   { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },

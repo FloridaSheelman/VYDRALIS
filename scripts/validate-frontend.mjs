@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 const app = await readFile(new URL("../web/app.js", import.meta.url), "utf8");
+const studio = await readFile(new URL("../web/studio.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
 const styles = await readFile(new URL("../web/styles.css", import.meta.url), "utf8");
 const config = await readFile(new URL("../web/config.js", import.meta.url), "utf8");
@@ -24,6 +25,14 @@ assert.equal(escapeHtml(null), "");
 const configTag = html.indexOf('<script src="./config.js"></script>');
 const appTag = html.indexOf('<script defer src="./app.js');
 assert.ok(configTag >= 0 && appTag > configTag, "Runtime config must load before app.js");
+assert.ok(html.includes("./studio.js"), "Creator studios must load after the main workspace script");
+assert.ok(html.indexOf("./studio.js") > appTag, "Creator studios must initialize after the workspace script");
+new vm.Script(studio);
+assert.match(studio, /captureStream/, "Video studio must render a browser video stream");
+assert.match(studio, /MediaRecorder/, "Video studio must export a recorded video");
+assert.match(studio, /siteDownload/, "Website studio must provide an HTML download");
+assert.match(studio, /sandbox=\"\"/, "Website preview must run in a sandboxed iframe");
+assert.match(studio, /VYDRALIS Creator/, "Creator studio source must be present");
 const executableConfig = config.replace(/^\s*\/\/.*$/gm, "");
 assert.ok(
   !/^\s*(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|SUPABASE_DB_PASSWORD|JWT_SECRET)\s*:/im.test(executableConfig),

@@ -122,6 +122,71 @@ window.escapeHtml = window.escapeHtml || function(value) { return String(value ?
     @media(max-width:760px){.brain-stage{height:175px;flex-basis:175px}.brain-caption{bottom:9px}.brain-caption small{font-size:6px}}
     @media(prefers-reduced-motion:reduce){.brain-stage canvas{opacity:.8}}
   `;
+
+  brainStyle.textContent += `
+    /* VYDRALIS workspace redesign: remove particle-brain hero and replace the black prototype shell. */
+    .brain-stage{display:none!important}
+    .workspace-layer{background:#080d19!important;color:#edf1ff!important;grid-template-columns:224px minmax(0,1fr)!important;font-family:var(--font)}
+    .workspace-side{background:linear-gradient(180deg,#10182a,#0b1220)!important;border-right:1px solid rgba(151,169,225,.14)!important;padding:18px 13px!important;gap:7px}
+    .workspace-side .brand{margin:0 0 20px!important;padding:0 8px!important;font-size:14px!important;letter-spacing:.13em!important}
+    .workspace-side .brand-mark{width:34px!important;height:34px!important;border-radius:12px!important;background:linear-gradient(145deg,#2c3260,#18223e)!important;border:1px solid rgba(155,140,255,.55)!important;color:#e3ddff!important;box-shadow:0 0 24px rgba(123,112,255,.15)!important}
+    .workspace-side button{width:100%;padding:12px 13px!important;text-align:left!important;border:1px solid transparent!important;border-radius:11px!important;background:transparent!important;color:#aab5d0!important;font:500 12px var(--font)!important;transition:background .18s,border-color .18s,color .18s}
+    .workspace-side button:hover,.workspace-side button.active{background:linear-gradient(100deg,rgba(132,117,255,.18),rgba(83,126,222,.08))!important;border-color:rgba(155,140,255,.2)!important;color:#f2efff!important}
+    .workspace-side .new-conversation{background:linear-gradient(110deg,#a99aff,#7b9bff)!important;color:#0b1020!important;margin:0 0 15px!important;font-weight:700!important;border:0!important;box-shadow:0 8px 25px rgba(111,116,238,.18)}
+    .workspace-account{margin-top:auto!important;border-top:1px solid rgba(151,169,225,.14)!important;color:#8f9bb8!important}
+    .workspace-content{background:#0a1020!important}
+    .workspace-head{height:66px!important;flex-basis:66px!important;padding:0 26px!important;background:rgba(13,20,37,.92)!important;border-bottom:1px solid rgba(151,169,225,.13)!important}
+    .workspace-head .eyebrow{color:#9e9abe!important;font-size:9px!important;letter-spacing:.16em}
+    .workspace-head h2{color:#f1f3ff!important;font-size:17px!important}
+    .workspace-close{border:1px solid rgba(151,169,225,.2)!important;border-radius:10px!important;background:#151e33!important;color:#cbd4ed!important;padding:9px 13px!important;font-size:11px!important}
+    .workspace-body{background:radial-gradient(ellipse at 50% 0%,rgba(75,91,178,.12),transparent 55%),#0a1020!important}
+    .workspace-chat{background:transparent!important;grid-template-columns:230px minmax(0,1fr)!important}
+    .workspace-threads{background:rgba(12,19,34,.72)!important;border-right:1px solid rgba(151,169,225,.12)!important;padding:20px 12px!important}
+    .workspace-threads .eyebrow{color:#8f9bb8!important;font-size:9px!important}
+    .workspace-threads button{color:#aab5d0!important;border-radius:9px!important;padding:11px!important}
+    .workspace-threads button.active,.workspace-threads button:hover{background:#1b2742!important;color:#f0f2ff!important}
+    .workspace-conversation{background:transparent!important}
+    .workspace-messages{width:min(100%,900px)!important;padding:28px clamp(14px,4vw,48px)!important;gap:18px!important}
+    .workspace-message{max-width:min(82%,720px)!important;background:#151f35!important;border:1px solid rgba(151,169,225,.16)!important;border-radius:18px 18px 18px 6px!important;color:#edf1ff!important;padding:14px 17px!important;font-size:14px!important;box-shadow:0 8px 24px rgba(0,0,0,.12)!important}
+    .workspace-message.mine{align-self:flex-end!important;background:linear-gradient(135deg,#34345f,#273b65)!important;border-color:rgba(155,140,255,.3)!important;border-radius:18px 18px 6px 18px!important}
+    .workspace-message small{color:#98a6c5!important;font-size:9px!important}
+    .workspace-empty{color:#b4bfd9!important}
+    .workspace-notice{width:min(calc(100% - 36px),850px)!important;background:#141d32!important;border:1px solid rgba(155,140,255,.2)!important;border-radius:12px!important;color:#aebbd7!important;padding:11px 14px!important;font-size:10px!important}
+    .workspace-composer{width:min(calc(100% - 36px),850px)!important;margin:0 auto 20px!important;background:#151e32!important;border:1px solid rgba(151,169,225,.22)!important;border-radius:20px!important;box-shadow:0 16px 42px rgba(0,0,0,.25)!important;padding:13px 15px 11px!important}
+    .workspace-composer:focus-within{border-color:rgba(155,140,255,.65)!important;box-shadow:0 0 0 3px rgba(155,140,255,.08),0 16px 42px rgba(0,0,0,.25)!important}
+    .workspace-composer textarea{color:#f2f4ff!important;font-size:14px!important}
+    .workspace-composer textarea::placeholder{color:#8794b2!important}
+    .workspace-composer button[type="submit"]{background:linear-gradient(135deg,#a99aff,#7b9bff)!important;color:#0b1020!important}
+    .workspace-composer .ws-mic,.workspace-composer .ws-speak{background:#202b48!important;border-color:rgba(151,169,225,.2)!important;color:#d4d0ff!important}
+    .workspace-composer small{color:#8290af!important}
+    .workspace-profile{background:#121c30!important;border-color:rgba(151,169,225,.16)!important;border-radius:16px!important;color:#edf1ff!important}
+    .workspace-profile input,.workspace-profile select,.ws-memory textarea,.ws-vision input[type=file],.ws-vision textarea{background:#0b1426!important;border-color:rgba(151,169,225,.2)!important;color:#edf1ff!important}
+    .ws-memory-item{background:#111c30!important;border-color:rgba(151,169,225,.16)!important}
+    .ws-memory-item p{color:#bdc7dd!important}
+    .workspace-layer .module-card{background:linear-gradient(145deg,#17233a,#10192b)!important;border-color:rgba(151,169,225,.15)!important}
+    .workspace-layer .module-card.featured{background:linear-gradient(145deg,#292b55,#121d34)!important;border-color:rgba(155,140,255,.28)!important}
+    @media(max-width:760px){
+      .workspace-layer{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) 68px!important}
+      .workspace-content{grid-row:1;min-height:0}
+      .workspace-side{grid-row:2;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-around!important;gap:2px!important;padding:6px 5px calc(6px + env(safe-area-inset-bottom))!important;background:#10192b!important;border-right:0!important;border-top:1px solid rgba(151,169,225,.18)!important;overflow-x:auto!important}
+      .workspace-side .brand,.workspace-account{display:none!important}
+      .workspace-side button{flex:1 1 0!important;min-width:0!important;width:auto!important;padding:9px 2px!important;text-align:center!important;font-size:9px!important;line-height:1.2!important;white-space:nowrap!important;border-radius:9px!important}
+      .workspace-side .new-conversation{flex:1 1 0!important;margin:0!important;font-size:9px!important;padding:9px 2px!important}
+      .workspace-chat{grid-template-columns:minmax(0,1fr)!important}
+      .workspace-threads{display:none!important}
+      .workspace-head{height:58px!important;flex-basis:58px!important;padding:0 13px!important}
+      .workspace-head h2{font-size:15px!important}
+      .workspace-close{padding:7px 9px!important;font-size:9px!important}
+      .workspace-messages{padding:18px 12px 13px!important;gap:13px!important}
+      .workspace-message{max-width:92%!important;font-size:13px!important;padding:12px 14px!important}
+      .workspace-notice{width:calc(100% - 20px)!important;margin:0 auto 7px!important;font-size:9px!important}
+      .workspace-composer{width:calc(100% - 18px)!important;margin:0 auto 9px!important;padding:9px 10px 8px!important;border-radius:17px!important}
+      .workspace-composer textarea{font-size:13px!important;min-height:40px!important}
+      .workspace-composer small{font-size:8px!important}
+      .workspace-profile{margin:14px 10px!important;padding:18px!important}
+    }
+    @media(max-width:390px){.workspace-side button{font-size:8px!important}.workspace-side .new-conversation{font-size:8px!important}}
+  `;
   document.head.appendChild(brainStyle);
   (() => {
     const canvas=$("vydralisBrain"),ctx=canvas.getContext("2d");

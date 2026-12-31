@@ -16,7 +16,8 @@ const migrations = [
   "20261231120036_add_semantic_memory_fk_index.sql",
   "20261231120518_add_memory_embedding_content_hash.sql",
   "20261231120840_switch_semantic_memory_to_bge_m3.sql",
-  "20261231141000_add_atomic_semantic_memory_cleanup.sql"
+  "20261231141000_add_atomic_semantic_memory_cleanup.sql",
+  "20261231142000_switch_to_nemotron_35_embed_1b.sql"
 ];
 const migrationContents = await Promise.all(migrations.map(name =>
   readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")
@@ -58,8 +59,8 @@ assert.match(schema, /user_memory_embeddings_memory_owner_idx/);
 assert.match(migrationContents[10], /user_memory_embeddings_memory_owner_idx/);
 assert.match(migrationContents[11], /content_hash/);
 assert.match(schema, /content_hash text not null/);
-assert.ok(migrationContents[12].includes("baai/bge-m3"));
-assert.ok(schema.includes("model_id = 'baai/bge-m3'"));
+assert.ok(migrationContents[12].includes("nvidia/Nemotron-3.5-Embed-1B-BF16"));
+assert.ok(schema.includes("model_id = 'nvidia/Nemotron-3.5-Embed-1B-BF16'"));
 assert.match(migrationContents[13], /delete_stale_user_memory_embeddings/);
 assert.match(migrationContents[13], /security invoker/);
 assert.match(migrationContents[13], /m\.is_active is true/);
@@ -93,7 +94,7 @@ assert.match(semanticCleanupTest, /anonymous users cannot run atomic cleanup/);
 assert.match(semanticCleanupTest, /active memory vector survives cleanup/);
 assert.match(semanticCleanupTest, /archived memory vector is removed/);
 
-const semanticSearch = migrationContents[12];
+const semanticSearch = migrationContents[14];
 for (const [label, sql] of [["final migration", semanticSearch], ["bootstrap schema", schema]]) {
   const functionStart = sql.lastIndexOf("create or replace function public.search_user_memories_semantic(");
   assert.notEqual(functionStart, -1, label + " must define semantic memory search");

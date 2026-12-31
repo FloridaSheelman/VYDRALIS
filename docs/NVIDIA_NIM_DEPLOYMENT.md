@@ -53,6 +53,36 @@ The private runtime's authenticated `/health` endpoint reports ready only after 
 
 Use the repository's multilingual smoke test only after the Brain Gateway and private runtime are configured. Verify a real authenticated chat generation, then test Russian, Tajik and English separately. Do not expose the NIM port publicly; keep it on the private Docker network.
 
+## Private BGE-M3 embedding NIM
+
+The semantic-memory path uses BGE-M3 through the current NeMo Retriever Embedding NIM image. The model returns 1024-dimensional vectors and supports Tajik in its published training-language list, though retrieval quality must still be benchmarked.
+
+Add these values to the private `runtime/.env` file:
+
+```dotenv
+NVIDIA_NIM_EMBEDDING_IMAGE=nvcr.io/nim/nvidia/nemotron-embed:2.5
+NVIDIA_NIM_EMBEDDING_URL=http://nim-embedding:8000
+NVIDIA_NIM_EMBEDDING_MODEL=baai/bge-m3
+NVIDIA_NIM_CACHE_DIR=./nim-cache
+NVIDIA_NIM_WEIGHTS_DIR=./nim-weights
+```
+
+Start the embedding service:
+
+```bash
+docker compose --profile nvidia-embedding up -d nim-embedding
+docker compose logs -f nim-embedding
+```
+
+Verify readiness and the served model from the private runtime container:
+
+```bash
+docker compose exec runtime python -c "import urllib.request; print(urllib.request.urlopen('http://nim-embedding:8000/v1/health/ready', timeout=5).read().decode())"
+docker compose exec runtime python -c "import urllib.request; print(urllib.request.urlopen('http://nim-embedding:8000/v1/models', timeout=10).read().decode())"
+```
+
+The BGE-M3 request contract is `model`, `input` and `encoding_format=float`; it does not accept the dynamic `dimensions` or `input_type` fields. The runtime rejects responses that are not exactly 1024-dimensional. Do not enable semantic retrieval until this private NIM responds successfully and the end-to-end user-isolation tests pass.
+
 ## Troubleshooting
 
 - `401/403` while pulling the image/model: verify NGC key validity and access rights.

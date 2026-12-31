@@ -25,7 +25,7 @@ values (
   'c3333333-3333-4333-8333-333333333333',
   'a1111111-1111-4111-8111-111111111111',
   ('[1,' || array_to_string(array_fill(0::real, array[1023]), ',') || ']')::extensions.vector(1024),
-  'baai/bge-m3'
+  'nvidia/Nemotron-3.5-Embed-1B-BF16'
 );
 
 select ok(

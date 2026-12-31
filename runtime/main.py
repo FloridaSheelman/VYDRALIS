@@ -70,7 +70,6 @@ class MemoryItem(BaseModel):
 class EmbeddingRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     texts: list[str] = Field(min_length=1, max_length=64)
-    input_type: Literal["query", "passage"] = "passage"
 
 
 class GenerateRequest(BaseModel):

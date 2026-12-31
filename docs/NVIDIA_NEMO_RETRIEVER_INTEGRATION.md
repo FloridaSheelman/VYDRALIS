@@ -2,41 +2,50 @@
 
 ## Selected embedding model
 
-The semantic-memory baseline uses **BAAI BGE-M3** served privately through the current NVIDIA NeMo Retriever Embedding NIM.
+The active semantic-memory model is **NVIDIA Nemotron 3.5 Embed 1B BF16**, served privately by NVIDIA NeMo Retriever Embedding NIM 2.5.
 
-- Model ID: `baai/bge-m3`
-- Output: 1024-dimensional dense vectors
-- Maximum input: 8192 tokens
-- License: MIT
-- Multilinguality: the upstream model card reports more than 100 languages. Its published training-language list includes Tajik (`tg`), but warns that low-resource language quality can be lower. Tajik quality still requires direct evaluation.
+- Served model ID: `nvidia/Nemotron-3.5-Embed-1B-BF16`
+- NIM image: `nvcr.io/nim/nvidia/nemotron-embed:2.5`
+- Native vector size: 2048; VYDRALIS requests **1024 dimensions** to preserve the existing pgvector schema.
+- Request modes: `input_type=passage` for indexing and `input_type=query` for retrieval. These must match the model's documented retrieval contract.
+- Model card evaluation: 34 text languages, including English and Russian. Tajik is not in the published evaluation set; Tajik retrieval is an explicit experimental benchmark target and must not be described as validated in advance.
 
-The current NIM 2.5 support matrix lists BGE-M3. The compose profile uses the current `nvcr.io/nim/nvidia/nemotron-embed:2.5` image with `NIM_ENGINE_MODEL_NAME=baai/bge-m3`. The API request uses only `model`, `input` and `encoding_format=float`; this model does not use the dynamic `dimensions` or `input_type` parameters.
+The former BGE-M3 selection has been superseded. NVIDIA's current BGE-M3 API Catalog page marks that endpoint deprecated, while the current NeMo Retriever Embedding NIM 2.5 support matrix lists Nemotron 3.5 Embed models. The current model choice therefore follows the supported NIM release rather than relying on the deprecated BGE-M3 endpoint.
 
 Official references:
-- NVIDIA BGE-M3 API contract: https://docs.api.nvidia.com/nim/reference/baai-bge-m3-invoke
-- NVIDIA NeMo Retriever NIM 2.5 support matrix: https://docs.nvidia.com/nim/nemo-retriever/embedding/2.5/support-matrix.html
-- BGE-M3 model card and multilingual details: https://huggingface.co/BAAI/bge-m3
-- Supabase pgvector and vector similarity: https://supabase.com/docs/guides/database/extensions/pgvector
-- Supabase HNSW indexes: https://supabase.com/docs/guides/ai/vector-indexes/hnsw-indexes
+- Nemotron 3.5 Embed 1B model card: https://build.nvidia.com/nvidia/nemotron-3_5-embed-1b/modelcard
+- NeMo Retriever Embedding NIM 2.5 support matrix: https://docs.nvidia.com/nim/nemo-retriever/embedding/2.5/support-matrix.html
+- NIM API input modes and dimensions: https://docs.nvidia.com/nim/nemo-retriever/embedding/latest/use-the-api-openai.html
+- NIM 2.5 model artifacts: https://docs.nvidia.com/nim/nemo-retriever/embedding/2.5/model-artifacts.html
+- Deprecated BGE-M3 API Catalog page: https://build.nvidia.com/baai/bge-m3
+- Supabase pgvector: https://supabase.com/docs/guides/database/extensions/pgvector
 
-## Implemented so far
+## Implemented
 
-- The Brain runtime has a private NIM embedding route contract. It requires an allow-listed private host and an explicit model identifier; public hosted model endpoints are rejected.
-- `runtime/embeddings.py` implements a bounded private embeddings client with timeout handling and strict 1024-dimension response validation.
-- `runtime/test_embeddings.py` validates vector count, ordering, dimensions, indexes, finite values and the BGE-M3 request format.
-- Supabase has the `extensions.vector` extension, a 1024-dimensional `user_memory_embeddings` table, owner-bound foreign key, HNSW cosine index, RLS owner-read policy and `search_user_memories_semantic` RPC.
-- The semantic RPC is `SECURITY INVOKER` and filters by `auth.uid()`; browser users cannot insert or modify embedding rows. The service role is reserved for trusted backend writes.
-- The Cloudflare Worker generates query embeddings through the authenticated private runtime and calls the semantic RPC with the user's access token, preserving RLS. Semantic matches are merged ahead of lexical matches; if the embedder, vector index or RPC is unavailable, the existing lexical path continues.
-- The Worker scans up to 200 active memories per user and indexes at most 64 new or changed memories per chat request to bound latency. It reads memory and hash metadata under the user's access token, then uses the service-role key only for trusted embedding upserts. SHA-256 content hashes make indexing idempotent; changed content is re-embedded, and deleted memories cascade through the foreign key.
-- Full-text retrieval remains unchanged as the fallback. The production vector table remains empty until the private NIM profile is deployed and a user chat triggers indexing.
+- The Brain runtime has an authenticated private embedding endpoint and rejects public model-provider hosts.
+- The embedding client validates item count, order, indices, finite values and exactly 1024 output dimensions. It sends the explicit `input_type` and `dimensions=1024` parameters required by Nemotron 3.5 Embed.
+- The Worker uses passage mode when indexing and query mode when searching.
+- Supabase stores `vector(1024)` with a model-id constraint matching the active Nemotron 3.5 model.
+- The semantic RPC is `SECURITY INVOKER`, scopes both source memories and embeddings to `auth.uid()`, and excludes archived memories.
+- Authenticated users have read-only access to their own vectors; only the trusted service role can write or run cleanup.
+- Indexing uses SHA-256 content hashes, keyset pagination and bounded batches.
+- Archive cleanup now calls an atomic PostgreSQL RPC. Candidate IDs are discovered from complete owner-scoped scans, but the database re-checks `is_active` in the same DELETE statement. A memory re-activated after the Worker scan is therefore not deleted. Cleanup batches are capped at 100.
+- Semantic retrieval remains additive. If private inference is unavailable, lexical retrieval continues to work.
 
-## Remaining validation gates
+## Multilingual benchmark
 
-1. Start the `nvidia-embedding` Compose profile on a supported NVIDIA GPU host and verify `/v1/health/ready`, `/v1/models`, and one 1024-dimensional BGE-M3 embedding.
-2. Run an end-to-end test with a real authenticated user: memory indexing, query embedding, semantic RPC, update/re-index, archive filtering and deletion cascade.
-3. Add explicit cross-user isolation tests for vector reads, trusted writes and semantic RPC calls.
-4. Benchmark English, Russian and Tajik separately. BGE-M3 includes `tg` in its published training-language list, but that is not a substitute for measured retrieval quality.
+Run the benchmark from the repository root after a private runtime is deployed:
 
-## Resource and deployment constraints
+```bash
+BRAIN_RUNTIME_URL=https://<private-runtime-origin> \
+BRAIN_RUNTIME_TOKEN=<runtime-token> \
+node scripts/benchmark-semantic-memory.mjs
+```
 
-Embedding NIM requires a supported NVIDIA GPU host, NVIDIA Container Toolkit and private network connectivity. Cloudflare Workers and the user's Android Mali GPU are not NIM inference hosts. No GPU host, NIM container or model weights are currently deployed. Keep NGC credentials and runtime tokens out of the browser.
+The harness embeds six synthetic passages and 18 translated queries across Tajik, Russian and English. It reports Recall@1, Recall@3 and MRR per language. It does not send user memory data; the corpus is synthetic. A benchmark result is not available until it is run against a real NIM endpoint. Tajik is experimental because it is not listed in the model card's 34-language evaluation set.
+
+## Remaining external validation gate
+
+A real NIM inference run requires a supported NVIDIA GPU host, compatible driver, NVIDIA Container Toolkit, Docker Compose and access to the NIM image/model artifacts. Neither the Cloudflare Worker nor the Android Mali GPU can run this CUDA service. No GPU host has been provisioned, no NIM container is running, and no model vectors have yet been persisted. Consequently, real embedding generation, end-to-end indexing/search and measured multilingual retrieval scores remain unverified.
+
+Do not rent or provision a paid GPU without explicit approval. Do not put NGC credentials or runtime tokens in the browser or repository.

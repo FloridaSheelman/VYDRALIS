@@ -24,7 +24,7 @@ This is a CPU-only starter host. The Qwen3 0.6B Q4 model is small enough to test
    ```sh
    ssh -i ~/.ssh/vydralis_oci ubuntu@<VM_PUBLIC_IP>
    sudo apt-get update
-   sudo apt-get install -y ca-certificates curl
+   sudo apt-get install -y ca-certificates curl python3-venv
    sudo install -m 0755 -d /etc/apt/keyrings
    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
    sudo chmod a+r /etc/apt/keyrings/docker.asc
@@ -72,7 +72,7 @@ This is a CPU-only starter host. The Qwen3 0.6B Q4 model is small enough to test
    sudo docker compose --env-file .env -f compose.yaml exec runtime python verify_runtime.py
    ```
 
-   It checks real generation in fifteen languages and confirms the runtime health response. Then send an authenticated chat request through the Worker and check `/api/brain/status`.
+   It checks real generation in seventeen languages and confirms the runtime health response. Then send an authenticated chat request through the Worker and check `/api/brain/status`.
 
 ## Cost and reliability warnings
 

@@ -50,3 +50,7 @@ Never commit service-role keys, database passwords, JWT secrets, or other server
 ## VYDRALIS Brain
 
 The private inference gateway contract, request validation, session verification, and conversation ownership checks are documented in [`docs/BRAIN_RUNTIME.md`](docs/BRAIN_RUNTIME.md). The repository now includes a local llama.cpp adapter and deployment guides, but model weights and a runtime host still need to be provisioned. Configure `BRAIN_RUNTIME_URL`, `BRAIN_RUNTIME_TOKEN` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets only after the private runtime is deployed. Do not put these values in the browser or repository.
+
+## NVIDIA integration
+
+A modular NVIDIA integration architecture is documented in [`docs/NVIDIA_INTEGRATION.md`](docs/NVIDIA_INTEGRATION.md). It covers private AI/retrieval, speech, video intelligence, GPU inference, 3D/OpenUSD and validation. NVIDIA services remain optional; no GPU host or NVIDIA service is claimed to be deployed by this documentation change.

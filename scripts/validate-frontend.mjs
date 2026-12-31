@@ -32,7 +32,7 @@ assert.match(studio, /captureStream/, "Video studio must render a browser video 
 assert.match(studio, /MediaRecorder/, "Video studio must export a recorded video");
 assert.match(studio, /siteDownload/, "Website studio must provide an HTML download");
 assert.match(studio, /sandbox=\"\"/, "Website preview must run in a sandboxed iframe");
-assert.match(studio, /VYDRALIS Creator/, "Creator studio source must be present");
+assert.match(studio, /VYDRALIS CREATOR/i, "Creator studio source must be present");
 const executableConfig = config.replace(/^\s*\/\/.*$/gm, "");
 assert.ok(
   !/^\s*(?:SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|SUPABASE_DB_PASSWORD|JWT_SECRET)\s*:/im.test(executableConfig),

@@ -34,6 +34,7 @@ jobs:
           node --check web/app.js
           node --check web/language-runtime.js
           node --check web/workspace-i18n.js
+          node --check scripts/benchmark-semantic-memory.mjs
 
       - name: Run frontend security and escaping tests
         run: npm run test:frontend

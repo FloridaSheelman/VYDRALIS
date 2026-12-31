@@ -19,10 +19,10 @@ insert into public.user_memory_embeddings (memory_id, user_id, embedding, conten
 values
   ('b5555555-5555-4555-8555-555555555555', 'a4444444-4444-4444-8444-444444444444',
    ('[1,' || array_to_string(array_fill(0::real, array[1023]), ',') || ']')::extensions.vector(1024),
-   repeat('a', 64), 'baai/bge-m3'),
+   repeat('a', 64), 'nvidia/Nemotron-3.5-Embed-1B-BF16'),
   ('c6666666-6666-4666-8666-666666666666', 'a4444444-4444-4444-8444-444444444444',
    ('[1,' || array_to_string(array_fill(0::real, array[1023]), ',') || ']')::extensions.vector(1024),
-   repeat('b', 64), 'baai/bge-m3');
+   repeat('b', 64), 'nvidia/Nemotron-3.5-Embed-1B-BF16');
 
 select ok(
   has_function_privilege('service_role', 'public.delete_stale_user_memory_embeddings(uuid,uuid[])', 'execute'),

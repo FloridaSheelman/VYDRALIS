@@ -124,10 +124,11 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     assert.equal(url.searchParams.get("select"), "memory_id,content_hash");
-    const range = new Headers(init.headers).get("range");
-    assert.ok(range, "Semantic index scans must use explicit PostgREST range pagination");
-    const [rangeStart, rangeEnd] = range.split("-").map(Number);
-    return new Response(JSON.stringify(indexedEmbeddings.slice(rangeStart, rangeEnd + 1)), { status: 200 });
+    const cursor = url.searchParams.get("memory_id")?.startsWith("gt.")
+      ? url.searchParams.get("memory_id").slice(3) : null;
+    const rows = indexedEmbeddings.filter(row => !cursor || row.memory_id > cursor)
+      .sort((left, right) => left.memory_id.localeCompare(right.memory_id)).slice(0, 200);
+    return new Response(JSON.stringify(rows), { status: 200 });
   }
   if (url.pathname === "/rest/v1/rpc/search_user_memories_semantic") {
     semanticSearchCalls++;
@@ -147,11 +148,12 @@ globalThis.fetch = async (input, init = {}) => {
       { id: "55555555-5555-4555-8555-555555555555", memory_key: "archived_key", category: "fact", content: "Archived memory", importance: 3, is_active: false },
     ];
     if (url.searchParams.get("select") === "id,memory_key,content") {
-      const range = new Headers(init.headers).get("range");
-      assert.ok(range, "Active memories must be scanned with explicit PostgREST range pagination");
-      const [rangeStart, rangeEnd] = range.split("-").map(Number);
+      const cursor = url.searchParams.get("id")?.startsWith("gt.")
+        ? url.searchParams.get("id").slice(3) : null;
       const rows = memoryIndexRows ?? memoryRows.filter(row => row.is_active).map(({ id, memory_key, content }) => ({ id, memory_key, content }));
-      return new Response(JSON.stringify(rows.slice(rangeStart, rangeEnd + 1)), { status: 200 });
+      const page = rows.filter(row => !cursor || row.id > cursor)
+        .sort((left, right) => left.id.localeCompare(right.id)).slice(0, 200);
+      return new Response(JSON.stringify(page), { status: 200 });
     }
     if (url.searchParams.get("select") === "memory_key") {
       assert.equal(url.searchParams.get("is_active"), null, "Duplicate detection must include archived keys");

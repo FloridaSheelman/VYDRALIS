@@ -207,19 +207,24 @@ async def generate(
 ) -> dict:
     require_runtime_token(authorization)
     base_url = model_endpoint(payload.task)
+    backend = os.getenv("BRAIN_INFERENCE_BACKEND", "llama").strip().lower()
     request_body = {
         "model": model_name(payload.task),
         "messages": build_messages(payload),
         "temperature": 0.6,
         "top_p": 0.95,
-        "top_k": 20,
-        "min_p": 0.0,
-        "presence_penalty": 1.5,
-        "reasoning_format": "deepseek",
-        "chat_template_kwargs": {"enable_thinking": True},
         "max_tokens": 1536,
         "response_format": RESPONSE_FORMAT,
     }
+    # llama.cpp-specific sampling and Qwen template controls are not portable to NIM.
+    if backend != "nvidia-nim":
+        request_body.update({
+            "top_k": 20,
+            "min_p": 0.0,
+            "presence_penalty": 1.5,
+            "reasoning_format": "deepseek",
+            "chat_template_kwargs": {"enable_thinking": True},
+        })
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(22.0, connect=3.0)) as client:
             response = await client.post(f"{base_url}/v1/chat/completions", json=request_body)

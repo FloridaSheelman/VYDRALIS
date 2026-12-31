@@ -124,22 +124,25 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
     if (!indexedComplete) return;
 
     // Archive is a soft-delete, so the FK cascade cannot remove its vector.
-    // Reconcile stale vectors only after both complete, owner-scoped scans.
+    // Candidate discovery uses complete owner-scoped scans, but the final delete
+    // re-checks is_active atomically in Postgres to close the scan/delete race.
     const staleIds = [...hashes.keys()].filter(memoryId => !activeMemoryIds.has(memoryId));
     for (let offset = 0; offset < staleIds.length; offset += 100) {
       const batch = staleIds.slice(offset, offset + 100);
-      const url = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
-      url.searchParams.set("user_id", `eq.${userId}`);
-      url.searchParams.set("memory_id", `in.(${batch.join(",")})`);
-      const response = await fetch(url, {
-        method: "DELETE",
+      const response = await fetch(new URL("/rest/v1/rpc/delete_stale_user_memory_embeddings", env.SUPABASE_URL), {
+        method: "POST",
         headers: {
           apikey: env.SUPABASE_SERVICE_ROLE_KEY,
           authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-          prefer: "return=minimal",
+          "content-type": "application/json",
+          accept: "application/json",
         },
+        body: JSON.stringify({ p_user_id: userId, p_memory_ids: batch }),
       });
       if (!response.ok) return;
+      const deletedCount = await response.json() as unknown;
+      if (typeof deletedCount !== "number" || !Number.isInteger(deletedCount) ||
+          deletedCount < 0 || deletedCount > batch.length) return;
       for (const memoryId of batch) hashes.delete(memoryId);
     }
 

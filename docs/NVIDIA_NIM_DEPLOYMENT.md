@@ -84,6 +84,14 @@ node scripts/benchmark-semantic-memory.mjs
 
 The harness tests six synthetic passages with 18 queries across Tajik, Russian and English, reporting Recall@1, Recall@3 and MRR for each language. It does not use personal memory data. A real benchmark result is still pending until it runs against the live NIM service.
 
+For this synthetic benchmark only, you can avoid provisioning a GPU by using NVIDIA's hosted preview endpoint. Generate an API key from the [NVIDIA Nemotron 3.5 Embed 1B model page](https://build.nvidia.com/nvidia/nemotron-3_5-embed-1b), then run:
+
+```bash
+NVIDIA_API_KEY=<your-key> node scripts/benchmark-semantic-memory.mjs
+```
+
+The script sends only its synthetic test corpus to NVIDIA's hosted trial endpoint. Do not use this option with private user memories or confidential data. Hosted preview access is for evaluation, not the production runtime; production remains self-hosted/private.
+
 ## Semantic memory database and cleanup
 
 The database stores 1024-dimensional vectors with an active-model constraint. The semantic search RPC uses `SECURITY INVOKER` and filters both vectors and source memories by `auth.uid()`. Authenticated users can read only their own vectors and cannot insert, update or delete them.

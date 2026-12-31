@@ -9,7 +9,10 @@ from fastapi import HTTPException
 from model_router import embedding_endpoint, embedding_model_name
 
 
-EMBEDDING_DIMENSIONS = 1024\n\n\ndef parse_embedding_response(body: Any, expected_count: int, expected_dimensions: int = EMBEDDING_DIMENSIONS) -> list[list[float]]:
+EMBEDDING_DIMENSIONS = 1024
+
+
+def parse_embedding_response(body: Any, expected_count: int, expected_dimensions: int = EMBEDDING_DIMENSIONS) -> list[list[float]]:
     """Validate an OpenAI-compatible embeddings response and preserve input order."""
     if not isinstance(body, dict) or not isinstance(body.get("data"), list):
         raise HTTPException(status_code=502, detail="Private embedding service returned an invalid payload")

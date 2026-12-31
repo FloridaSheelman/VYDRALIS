@@ -130,8 +130,7 @@ def build_messages(payload: GenerateRequest) -> list[dict[str, str]]:
         f"{suggestion_rule} "
         "Return one valid JSON object only, with keys: output (string) and "
         "memory_suggestions (array). Each suggestion must have memory_key, content, category, "
-        "importance. If suggestions are disabled, use an empty array.
-"
+        "importance. If suggestions are disabled, use an empty array.\\n"
         "Existing user memory context (JSON): "
         + json.dumps(memory_context, ensure_ascii=False)
     )
@@ -141,10 +140,8 @@ def build_messages(payload: GenerateRequest) -> list[dict[str, str]]:
         "translate": "Translate faithfully into the preferred response locale while preserving meaning and formatting.",
         "plan": "Break the request into a concise ordered plan with dependencies, validation steps and risks. Do not claim to execute actions.",
     }[payload.task]
-    system_prompt += "
-Task mode: " + task_instruction
-    system_prompt += "
-Preferred response locale: " + (preferred_language or "infer from the latest user message")
+    system_prompt += "\\nTask mode: " + task_instruction
+    system_prompt += "\\nPreferred response locale: " + (preferred_language or "infer from the latest user message")
     messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
     context = [item.model_dump() for item in payload.messages]
     if context and context[-1]["role"] == "user" and context[-1]["content"] == payload.input:

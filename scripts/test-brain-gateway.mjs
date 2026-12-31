@@ -24,6 +24,7 @@ let indexedEmbeddings = [];
 let memoryIndexRows = null;
 let embeddingWrites = 0;
 let archivedEmbeddingDeletes = 0;
+let archivedDeleteBatchSizes = [];
 let embeddingServiceAvailable = true;
 let semanticSearchCalls = 0;
 let expectedMemoryContext = [
@@ -110,6 +111,7 @@ globalThis.fetch = async (input, init = {}) => {
       assert.ok(filter?.startsWith("in.("));
       const deletedIds = filter.slice(4, -1).split(",");
       archivedEmbeddingDeletes += deletedIds.length;
+      archivedDeleteBatchSizes.push(deletedIds.length);
       indexedEmbeddings = indexedEmbeddings.filter(row => !deletedIds.includes(row.memory_id));
       return new Response(null, { status: 204 });
     }
@@ -447,6 +449,24 @@ try {
   assert.equal(malformedScanResponse.status, 200);
   assert.equal(archivedEmbeddingDeletes, deletesBeforeMalformed, "Malformed scans must not trigger destructive archive cleanup");
   assert.equal(indexedEmbeddings.length, 1);
+
+  // Large archive cleanup must be chunked into bounded DELETE requests.
+  memoryIndexRows = [];
+  const staleBatchRows = Array.from({ length: 205 }, (_, index) => ({
+    memory_id: "ffffffff-ffff-4fff-8fff-" + String(index + 1).padStart(12, "0"),
+    content_hash: "e".repeat(64),
+  }));
+  indexedEmbeddings = staleBatchRows.map(row => ({ ...row }));
+  const deletesBeforeLargeArchive = archivedEmbeddingDeletes;
+  const batchCountBeforeLargeArchive = archivedDeleteBatchSizes.length;
+  const largeArchiveCleanup = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(largeArchiveCleanup.status, 200);
+  assert.equal(archivedEmbeddingDeletes, deletesBeforeLargeArchive + 205);
+  assert.deepEqual(archivedDeleteBatchSizes.slice(batchCountBeforeLargeArchive), [100, 100, 5]);
+  assert.equal(indexedEmbeddings.length, 0, "All stale vectors must be removed across cleanup batches");
 
   console.log("VYDRALIS Brain gateway tests passed.");
 } finally {

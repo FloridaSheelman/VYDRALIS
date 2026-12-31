@@ -422,6 +422,8 @@ create table if not exists public.user_memory_embeddings (
 
 create index if not exists user_memory_embeddings_user_id_idx
   on public.user_memory_embeddings(user_id);
+create index if not exists user_memory_embeddings_memory_owner_idx
+  on public.user_memory_embeddings(memory_id, user_id);
 create index if not exists user_memory_embeddings_hnsw_idx
   on public.user_memory_embeddings
   using hnsw (embedding extensions.vector_cosine_ops);

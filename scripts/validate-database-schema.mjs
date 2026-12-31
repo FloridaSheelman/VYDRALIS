@@ -67,4 +67,18 @@ assert.match(migrationContents[2], /user_memory_suggestions_select_own/);
 assert.match(migrationContents[3], /approve_user_memory_suggestion/);
 assert.match(migrationContents[4], /brain_request_events/);
 
+
+const semanticSearch = migrationContents[12];
+for (const [label, sql] of [["final migration", semanticSearch], ["bootstrap schema", schema]]) {
+  const functionStart = sql.lastIndexOf("create or replace function public.search_user_memories_semantic(");
+  assert.notEqual(functionStart, -1, label + " must define semantic memory search");
+  const functionSql = sql.slice(functionStart);
+  assert.match(functionSql, /language sql[\\s\\S]*?stable[\\s\\S]*?security invoker/, label + " semantic search must run with caller privileges");
+  assert.match(functionSql, /e\\.user_id = \\(select auth\\.uid\\(\\)\\)/, label + " must scope embedding rows to the authenticated owner");
+  assert.match(functionSql, /m\\.user_id = \\(select auth\\.uid\\(\\)\\)/, label + " must scope joined memory rows to the authenticated owner");
+  assert.match(functionSql, /m\\.is_active = true/, label + " must exclude archived memories");
+  assert.match(functionSql, /e\\.model_id = 'baai\\/bge-m3'/, label + " must filter vectors to the active embedding model");
+  assert.match(functionSql, /limit greatest\\(1, least\\(coalesce\\(result_limit, 10\\), 10\\)\\)/, label + " must cap semantic search results");
+}
+
 console.log("Database schema and migration checks passed.");

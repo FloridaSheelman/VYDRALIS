@@ -39,7 +39,7 @@ def parse_embedding_response(body: Any, expected_count: int, expected_dimensions
             raise HTTPException(status_code=502, detail="Private embedding service returned inconsistent vector dimensions")
         ordered[index] = [float(value) for value in vector]
 
-    if any(vector is None for vector in ordered):
+    if dimensions != expected_dimensions:\n        raise HTTPException(status_code=502, detail="Private embedding service returned an unexpected vector dimension")\n    if any(vector is None for vector in ordered):
         raise HTTPException(status_code=502, detail="Private embedding service omitted a vector")
     return [vector for vector in ordered if vector is not None]
 

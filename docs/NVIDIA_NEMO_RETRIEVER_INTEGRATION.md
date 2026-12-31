@@ -44,6 +44,14 @@ node scripts/benchmark-semantic-memory.mjs
 
 The harness embeds six synthetic passages and 18 translated queries across Tajik, Russian and English. It reports Recall@1, Recall@3 and MRR per language. It does not send user memory data; the corpus is synthetic. A benchmark result is not available until it is run against a real NIM endpoint. Tajik is experimental because it is not listed in the model card's 34-language evaluation set.
 
+A GPU host is not required for this **synthetic evaluation only**. You can use NVIDIA's hosted preview endpoint by generating an API key in the [NVIDIA API Catalog](https://build.nvidia.com/nvidia/nemotron-3_5-embed-1b), then running:
+
+```bash
+NVIDIA_API_KEY=<your-key> node scripts/benchmark-semantic-memory.mjs
+```
+
+This sends only the six synthetic passages and their translated queries to NVIDIA's hosted trial endpoint. Do not use this mode with real user memories or confidential content. The hosted API is for development/evaluation, not the private production architecture; production still requires the self-hosted NIM deployment described below.
+
 ## Remaining external validation gate
 
 A real NIM inference run requires a supported NVIDIA GPU host, compatible driver, NVIDIA Container Toolkit, Docker Compose and access to the NIM image/model artifacts. Neither the Cloudflare Worker nor the Android Mali GPU can run this CUDA service. No GPU host has been provisioned, no NIM container is running, and no model vectors have yet been persisted. Consequently, real embedding generation, end-to-end indexing/search and measured multilingual retrieval scores remain unverified.

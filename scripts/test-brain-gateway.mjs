@@ -18,7 +18,7 @@ let rateLimitAllowed = true;
 let rateLimitCalls = 0;
 let ownershipCalls = 0;
 let memorySearchRows = [];
-let semanticSearchRows = [];
+let semanticSearchRows = [];\nlet indexedEmbeddings = [];\nlet embeddingWrites = 0;
 let expectedMemoryContext = [
   { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
   { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
@@ -83,8 +83,28 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname === "/v1/embeddings") {
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
     const body = JSON.parse(init.body);
-    assert.deepEqual(body, { texts: ["hello"], input_type: "query" });
-    return new Response(JSON.stringify({ dimensions: 1024, data: [{ index: 0, embedding: Array(1024).fill(0.01) }] }), { status: 200 });
+    assert.ok(["query", "passage"].includes(body.input_type));
+    assert.ok(Array.isArray(body.texts) && body.texts.length > 0);
+    if (body.input_type === "query") assert.deepEqual(body.texts, ["hello"]);
+    else assert.ok(body.texts.every(text => text.includes("\\n")));
+    return new Response(JSON.stringify({
+      dimensions: 1024,
+      data: body.texts.map((text, index) => ({ index, embedding: Array(1024).fill(0.01) })),
+    }), { status: 200 });
+  }
+  if (url.pathname === "/rest/v1/user_memory_embeddings") {
+    assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
+    if (init.method === "POST") {
+      assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
+      const rows = JSON.parse(init.body);
+      assert.ok(rows.every(row => row.user_id === userId && row.content_hash.length === 64 && row.embedding.startsWith("[")));
+      embeddingWrites += rows.length;
+      indexedEmbeddings = rows.map(row => ({ memory_id: row.memory_id, content_hash: row.content_hash }));
+      return new Response(null, { status: 201 });
+    }
+    assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
+    assert.equal(url.searchParams.get("select"), "memory_id,content_hash");
+    return new Response(JSON.stringify(indexedEmbeddings), { status: 200 });
   }
   if (url.pathname === "/rest/v1/rpc/search_user_memories_semantic") {
     assert.equal(init.method, "POST");
@@ -96,12 +116,15 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === "/rest/v1/user_memories") {
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
-    assert.ok(["10", "1000"].includes(url.searchParams.get("limit")));
+    assert.ok(["10", "200", "1000"].includes(url.searchParams.get("limit")));
     const memoryRows = [
-      { memory_key: "language", category: "preference", content: "Reply in Russian", importance: 5, is_active: true },
-      { memory_key: "project", category: "project", content: "Building VYDRALIS", importance: 4, is_active: true },
-      { memory_key: "archived_key", category: "fact", content: "Archived memory", importance: 3, is_active: false },
+      { id: "33333333-3333-4333-8333-333333333333", memory_key: "language", category: "preference", content: "Reply in Russian", importance: 5, is_active: true },
+      { id: "44444444-4444-4444-8444-444444444444", memory_key: "project", category: "project", content: "Building VYDRALIS", importance: 4, is_active: true },
+      { id: "55555555-5555-4555-8555-555555555555", memory_key: "archived_key", category: "fact", content: "Archived memory", importance: 3, is_active: false },
     ];
+    if (url.searchParams.get("select") === "id,memory_key,content") {
+      return new Response(JSON.stringify(memoryRows.filter(row => row.is_active).map(({ id, memory_key, content }) => ({ id, memory_key, content }))), { status: 200 });
+    }
     if (url.searchParams.get("select") === "memory_key") {
       assert.equal(url.searchParams.get("is_active"), null, "Duplicate detection must include archived keys");
       return new Response(JSON.stringify(memoryRows.map(({ memory_key }) => ({ memory_key }))), { status: 200 });

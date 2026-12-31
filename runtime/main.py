@@ -162,6 +162,11 @@ def parse_generation(raw: str, suggestions_enabled: bool) -> dict:
         if not isinstance(decoded.get("output"), str):
             raise HTTPException(status_code=502, detail="Local model returned an invalid structured response")
         output = decoded["output"].strip()
+    elif decoded is None or isinstance(decoded, (list, bool)):
+        raise HTTPException(status_code=502, detail="Local model returned an invalid structured response")
+    elif isinstance(decoded, (int, float)):
+        # Numeric plain-text answers are valid; preserve their original formatting.
+        return {"output": raw.strip(), "memory_suggestions": []}
     else:
         return {"output": raw.strip(), "memory_suggestions": []}
     if not output:

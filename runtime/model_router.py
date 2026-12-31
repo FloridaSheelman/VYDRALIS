@@ -66,3 +66,45 @@ def model_name(task: str) -> str:
     if task != "chat" and not configured_route:
         return os.getenv("LLAMA_MODEL_NAME_CHAT", "vydralis-chat-local")
     return os.getenv(env_name, f"vydralis-{task}-local")
+
+
+
+def embedding_endpoint() -> str:
+    """Return an allow-listed private NVIDIA embedding NIM endpoint."""
+    endpoint = os.getenv("NVIDIA_NIM_EMBEDDING_URL", "").strip()
+    if not endpoint:
+        raise HTTPException(status_code=503, detail="Private embedding service is not configured")
+    parsed = urlparse(endpoint)
+    allowed_hosts = {
+        host.strip().lower()
+        for host in os.getenv("PRIVATE_MODEL_HOSTS", ",".join(sorted(DEFAULT_PRIVATE_HOSTS))).split(",")
+        if host.strip()
+    }
+    hostname = parsed.hostname.lower() if parsed.hostname else ""
+    if (
+        parsed.scheme != "http"
+        or not hostname
+        or hostname not in allowed_hosts
+        or parsed.path not in ("", "/")
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+    ):
+        raise HTTPException(status_code=500, detail="Embedding route must target an allow-listed private HTTP host")
+    private_host = hostname in DEFAULT_PRIVATE_HOSTS or hostname.endswith((".local", ".internal")) or "." not in hostname
+    try:
+        address = ipaddress.ip_address(hostname)
+        private_host = private_host or address.is_private or address.is_loopback
+    except ValueError:
+        pass
+    if not private_host:
+        raise HTTPException(status_code=500, detail="Public embedding-provider hosts are not permitted")
+    return endpoint.rstrip("/")
+
+
+def embedding_model_name() -> str:
+    model = os.getenv("NVIDIA_NIM_EMBEDDING_MODEL", "").strip()
+    if not model:
+        raise HTTPException(status_code=503, detail="Private embedding model is not configured")
+    return model

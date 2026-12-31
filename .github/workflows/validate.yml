@@ -52,6 +52,7 @@ jobs:
       - name: Test self-hosted Brain runtime
         run: |
           python -m pip install -r runtime/requirements.txt
+          bash -n runtime/download-model.sh
           python -m compileall -q runtime
           pytest -q runtime/test_main.py
 

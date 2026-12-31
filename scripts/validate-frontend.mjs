@@ -49,6 +49,8 @@ assert.match(app, /Show archived/, "Archived-memory filter must be present in th
 const workspaceI18n = await readFile(new URL("../web/workspace-i18n.js", import.meta.url), "utf8");
 assert.ok(html.includes("./workspace-i18n.js"), "Workspace localization must load before app.js");
 assert.match(app, /VYDRALIS_WORKSPACE_I18N/, "App must call the workspace localization runtime");
+assert.match(app, /get\(signup\?"authSignupTitle":"authLoginTitle",language\?\.value\)/, "Authentication mode titles and subtitles must use the active locale");
+assert.match(app, /get\(name,language\.value\)/, "Workspace pane titles must use the active locale");
 assert.match(app, /formatDate\(m\.created_at/, "Conversation timestamps must use the locale formatter");
 assert.ok(["<option value=\"es\">Español</option>","<option value=\"fr\">Français</option>","<option value=\"de\">Deutsch</option>","<option value=\"pt\">Português (Brasil)</option>","<option value=\"zh\">简体中文</option>","<option value=\"tr\">Türkçe</option>","<option value=\"id\">Bahasa Indonesia</option>","<option value=\"ja\">日本語</option>","<option value=\"ko\">한국어</option>","<option value=\"hi\">हिन्दी</option>","<option value=\"it\">Italiano</option>","<option value=\"nl\">Nederlands</option>","<option value=\"ar\">العربية</option>","<option value=\"he\">עברית</option>"].every(option => app.includes(option)) && !app.includes('<option value="xx">'), "Profile must offer only translated locales");
 for (const locale of ["en", "ru", "tg"]) assert.match(workspaceI18n, new RegExp(locale + ":\\{"), `Workspace translations must include ${locale}`);

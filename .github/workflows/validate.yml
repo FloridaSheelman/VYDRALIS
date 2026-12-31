@@ -32,6 +32,7 @@ jobs:
       - name: Check frontend JavaScript syntax
         run: |
           node --check web/app.js
+          node --check web/studio.js
           node --check web/language-runtime.js
           node --check web/workspace-i18n.js
           node --check scripts/benchmark-semantic-memory.mjs
@@ -69,5 +70,6 @@ jobs:
           test -s web/styles.css
           test -s web/config.js
           test -s web/app.js
+          test -s web/studio.js
           test -s web/language-runtime.js
           test -s web/workspace-i18n.js

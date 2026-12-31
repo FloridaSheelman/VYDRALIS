@@ -70,7 +70,7 @@ NVIDIA_NIM_WEIGHTS_DIR=./nim-weights
 Start the embedding service:
 
 ```bash
-docker compose --profile nvidia-embedding up -d nim-embedding
+docker compose --profile nvidia-embedding up -d nim-embedding runtime
 docker compose logs -f nim-embedding
 ```
 

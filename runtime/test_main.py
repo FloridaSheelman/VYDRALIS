@@ -215,6 +215,55 @@ def test_model_router_accepts_private_plan_service(monkeypatch):
     assert model_endpoint("plan") == "http://llama-plan:8080"
 
 
+
+def test_generate_uses_portable_payload_for_nvidia_nim(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"choices": [{"message": {"content": '{"output":"NIM response","memory_suggestions":[]}'}}]}
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, json):
+            captured["url"] = url
+            captured["body"] = json
+            return FakeResponse()
+
+    secret = "d" * 64
+    monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", secret)
+    monkeypatch.setenv("BRAIN_INFERENCE_BACKEND", "nvidia-nim")
+    monkeypatch.setenv("NVIDIA_NIM_URL", "http://nim:8000")
+    monkeypatch.setenv("NVIDIA_NIM_MODEL", "nvidia/llama-3.1-nemotron")
+    monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
+    monkeypatch.setattr(brain_runtime.httpx, "AsyncClient", FakeAsyncClient)
+    monkeypatch.setattr(brain_runtime, "generation_verified", False)
+
+    response = TestClient(app).post(
+        "/v1/generate",
+        headers={"Authorization": "Bearer " + secret},
+        json=payload().model_dump(),
+    )
+    assert response.status_code == 200
+    assert response.json()["output"] == "NIM response"
+    assert captured["url"] == "http://nim:8000/v1/chat/completions"
+    assert captured["body"]["model"] == "nvidia/llama-3.1-nemotron"
+    assert captured["body"]["top_p"] == 0.95
+    assert "top_k" not in captured["body"]
+    assert "reasoning_format" not in captured["body"]
+    assert "chat_template_kwargs" not in captured["body"]
+
 def test_generate_uses_qwen_reasoning_settings_and_returns_only_final_content(monkeypatch):
     captured = {}
 

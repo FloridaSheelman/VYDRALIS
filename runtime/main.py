@@ -10,7 +10,8 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 
-from model_router import inference_backend, model_endpoint, model_name\nfrom embeddings import embed_texts
+from model_router import inference_backend, model_endpoint, model_name
+from embeddings import embed_texts
 
 RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -66,7 +67,13 @@ class MemoryItem(BaseModel):
     importance: int = Field(ge=1, le=5)
 
 
-class EmbeddingRequest(BaseModel):\n    model_config = ConfigDict(extra="ignore")\n    texts: list[str] = Field(min_length=1, max_length=64)\n    input_type: Literal["query", "passage"] = "passage"\n\n\nclass GenerateRequest(BaseModel):
+class EmbeddingRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    texts: list[str] = Field(min_length=1, max_length=64)
+    input_type: Literal["query", "passage"] = "passage"
+
+
+class GenerateRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
     task: Literal["chat", "code", "translate", "plan"]
     input: str = Field(min_length=1, max_length=8000)
@@ -123,7 +130,8 @@ def build_messages(payload: GenerateRequest) -> list[dict[str, str]]:
         f"{suggestion_rule} "
         "Return one valid JSON object only, with keys: output (string) and "
         "memory_suggestions (array). Each suggestion must have memory_key, content, category, "
-        "importance. If suggestions are disabled, use an empty array.\n"
+        "importance. If suggestions are disabled, use an empty array.
+"
         "Existing user memory context (JSON): "
         + json.dumps(memory_context, ensure_ascii=False)
     )
@@ -133,8 +141,10 @@ def build_messages(payload: GenerateRequest) -> list[dict[str, str]]:
         "translate": "Translate faithfully into the preferred response locale while preserving meaning and formatting.",
         "plan": "Break the request into a concise ordered plan with dependencies, validation steps and risks. Do not claim to execute actions.",
     }[payload.task]
-    system_prompt += "\nTask mode: " + task_instruction
-    system_prompt += "\nPreferred response locale: " + (preferred_language or "infer from the latest user message")
+    system_prompt += "
+Task mode: " + task_instruction
+    system_prompt += "
+Preferred response locale: " + (preferred_language or "infer from the latest user message")
     messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
     context = [item.model_dump() for item in payload.messages]
     if context and context[-1]["role"] == "user" and context[-1]["content"] == payload.input:
@@ -201,7 +211,21 @@ async def health(authorization: str | None = Header(default=None)) -> dict:
     return {"status": "ok", "runtime": "private", "modelServer": "healthy", "generationVerified": True}
 
 
-@app.post("/v1/embeddings")\nasync def create_embeddings(\n    payload: EmbeddingRequest,\n    authorization: str | None = Header(default=None),\n) -> dict:\n    require_runtime_token(authorization)\n    vectors = await embed_texts(payload.texts, payload.input_type)\n    return {\n        "model": os.getenv("NVIDIA_NIM_EMBEDDING_MODEL", ""),\n        "dimensions": 1024,\n        "data": [{"index": index, "embedding": vector} for index, vector in enumerate(vectors)],\n    }\n\n\n@app.post("/v1/generate")
+@app.post("/v1/embeddings")
+async def create_embeddings(
+    payload: EmbeddingRequest,
+    authorization: str | None = Header(default=None),
+) -> dict:
+    require_runtime_token(authorization)
+    vectors = await embed_texts(payload.texts, payload.input_type)
+    return {
+        "model": os.getenv("NVIDIA_NIM_EMBEDDING_MODEL", ""),
+        "dimensions": 1024,
+        "data": [{"index": index, "embedding": vector} for index, vector in enumerate(vectors)],
+    }
+
+
+@app.post("/v1/generate")
 async def generate(
     payload: GenerateRequest,
     authorization: str | None = Header(default=None),

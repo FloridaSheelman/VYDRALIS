@@ -84,7 +84,7 @@ assert.match(migrationContents[16], /file_size_limit/);
 assert.match(migrationContents[16], /public = false/);
 assert.match(migrationContents[16], /storage\\.foldername\\(name\\)/);
 assert.match(migrationContents[16], /auth\\.uid\\(\\)/);
-assert.match(migrationContents[16], /mime_type in \\('image\\/jpeg', 'image\\/png', 'image\\/webp'\\)/);
+assert.ok(migrationContents[16].includes("mime_type in ('image/jpeg', 'image/png', 'image/webp')"));
 assert.match(migrationContents[16], /byte_size between 1 and 10485760/);
 assert.ok(migrationContents.every(Boolean), "All production migrations must exist");
 const semanticRlsTest = await readFile(new URL("../supabase/tests/user_memory_embeddings_rls_test.sql", import.meta.url), "utf8");

@@ -64,6 +64,9 @@ jobs:
       - name: Validate private Brain Docker Compose configuration
         run: docker compose --env-file runtime/.env.example -f runtime/compose.yaml config > /dev/null
 
+      - name: Build private Brain runtime image
+        run: docker build -f runtime/Dockerfile -t vydralis-brain-runtime:ci runtime
+
       - name: Verify required frontend files
         run: |
           test -s web/index.html

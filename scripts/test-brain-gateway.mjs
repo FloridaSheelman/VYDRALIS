@@ -58,6 +58,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === "/rest/v1/user_memory_suggestions" && init.method !== "POST") {
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
+    assert.equal(url.searchParams.get("user_id"), `eq.${userId}`, "Pending suggestions must be scoped to the authenticated user");
     assert.equal(url.searchParams.get("status"), "eq.pending");
     return new Response(JSON.stringify([{ memory_key: "already_pending" }]), { status: 200 });
   }
@@ -77,7 +78,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname === "/rest/v1/user_memories") {
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     const activeFilter = url.searchParams.get("is_active");
-    if (activeFilter) assert.equal(activeFilter, "eq.true");
+    assert.equal(activeFilter, "eq.true", "Archived memories must never enter Brain context");
     assert.ok(["10", "1000"].includes(url.searchParams.get("limit")));
     const memoryRows = [
       { memory_key: "language", category: "preference", content: "Reply in Russian", importance: 5, is_active: true },

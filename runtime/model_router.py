@@ -12,7 +12,7 @@ TASK_ENV = {
     "translate": "LLAMA_TRANSLATE_URL",
     "plan": "LLAMA_PLAN_URL",
 }
-DEFAULT_PRIVATE_HOSTS = {"llama", "llama-chat", "llama-code", "llama-translate", "llama-plan", "localhost", "127.0.0.1"}
+DEFAULT_PRIVATE_HOSTS = {"llama", "llama-chat", "llama-code", "llama-translate", "llama-plan", "nim", "localhost", "127.0.0.1"}
 
 
 def model_endpoint(task: str) -> str:
@@ -20,7 +20,13 @@ def model_endpoint(task: str) -> str:
     if not env_name:
         raise HTTPException(status_code=400, detail="Unsupported private model task")
 
-    endpoint = os.getenv(env_name, "").strip()
+    backend = os.getenv("BRAIN_INFERENCE_BACKEND", "llama").strip().lower()
+    if backend == "nvidia-nim" and task == "chat":
+        endpoint = os.getenv("NVIDIA_NIM_URL", "http://nim:8000").strip()
+    elif backend == "nvidia-nim":
+        endpoint = os.getenv(f"NVIDIA_NIM_{task.upper()}_URL", "").strip() or os.getenv("NVIDIA_NIM_URL", "http://nim:8000").strip()
+    else:
+        endpoint = os.getenv(env_name, "").strip()
     if not endpoint:
         endpoint = os.getenv("LLAMA_CHAT_URL", "").strip() or os.getenv("LLAMA_CPP_URL", "http://llama:8080").strip()
 
@@ -46,6 +52,8 @@ def model_endpoint(task: str) -> str:
 
 
 def model_name(task: str) -> str:
+    if os.getenv("BRAIN_INFERENCE_BACKEND", "llama").strip().lower() == "nvidia-nim":
+        return os.getenv(f"NVIDIA_NIM_MODEL_{task.upper()}", "").strip() or os.getenv("NVIDIA_NIM_MODEL", "nvidia-nim").strip()
     env_name = f"LLAMA_MODEL_NAME_{task.upper()}"
     configured_route = os.getenv(TASK_ENV[task], "").strip()
     if task != "chat" and not configured_route:

@@ -21,7 +21,8 @@ Official references:
 - `runtime/test_embeddings.py` validates vector count, ordering, dimensions, indexes and finite numeric values.
 - Supabase now has the `extensions.vector` extension, a 1024-dimensional `user_memory_embeddings` table, owner-bound foreign key, HNSW cosine index, RLS owner-read policy and `search_user_memories_semantic` RPC.
 - The semantic RPC is `SECURITY INVOKER` and filters by `auth.uid()`; browser users cannot insert or modify embedding rows. The service role is reserved for trusted backend writes.
-- Existing full-text retrieval remains unchanged and is still the active production memory retrieval path.
+- The Cloudflare Worker now attempts private query embeddings and calls the semantic RPC with the user's access token, preserving RLS. Semantic matches are merged ahead of lexical matches; if the embedder, vector index or RPC is unavailable, the existing lexical path continues.
+- Existing full-text retrieval remains unchanged and remains the fallback. The vector table is currently empty because trusted memory indexing/writes are the next unfinished step.
 
 ## Remaining implementation gates
 

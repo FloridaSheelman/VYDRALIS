@@ -89,6 +89,18 @@ def test_malformed_json_object_is_rejected_instead_of_shown_to_user():
         parse_generation('{"unexpected":"field"}', False)
     assert error.value.status_code == 502
 
+@pytest.mark.parametrize("raw", ["null", "true", "false", '["not", "an", "answer"]'])
+def test_non_object_json_payloads_are_rejected(raw):
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as error:
+        parse_generation(raw, False)
+    assert error.value.status_code == 502
+
+
+def test_numeric_plain_text_answer_is_preserved():
+    assert parse_generation("42", False)["output"] == "42"
+
 
 def test_oversized_model_output_is_rejected():
     from fastapi import HTTPException

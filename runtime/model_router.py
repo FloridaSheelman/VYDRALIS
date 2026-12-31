@@ -12,7 +12,7 @@ TASK_ENV = {
     "translate": "LLAMA_TRANSLATE_URL",
     "plan": "LLAMA_PLAN_URL",
 }
-DEFAULT_PRIVATE_HOSTS = {"llama", "llama-chat", "llama-code", "llama-translate", "llama-plan", "nim", "localhost", "127.0.0.1"}
+DEFAULT_PRIVATE_HOSTS = {"llama", "llama-chat", "llama-code", "llama-translate", "llama-plan", "nim", "nim-embedding", "localhost", "127.0.0.1"}
 
 
 def inference_backend() -> str:

@@ -48,31 +48,30 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return;
 
   const pageSize = 200;
-  const maxPages = 50;
-  const pageHeaders = (offset: number, end: number): HeadersInit => ({
-    apikey: env.SUPABASE_ANON_KEY!,
+  const maxPages = 51; // Includes an empty sentinel page at exactly 10,000 rows.
+  const ownerHeaders: HeadersInit = {
+    apikey: env.SUPABASE_ANON_KEY,
     authorization: `Bearer ${userToken}`,
     accept: "application/json",
-    "range-unit": "items",
-    range: `${offset}-${end}`,
-  });
+  };
 
   try {
     const activeMemoryIds = new Set<string>();
     const validMemories: Array<{ id: string; memory_key: string; content: string }> = [];
     let memoriesComplete = false;
+    let lastMemoryId: string | null = null;
 
-    // Read every active memory page. Keep IDs even when content is currently empty:
-    // an existing embedding must not be mistaken for an archived memory.
+    // Keyset pagination avoids offset drift when memories are archived or edited
+    // while a multi-page scan is in progress.
     for (let page = 0; page < maxPages; page++) {
-      const offset = page * pageSize;
       const url = new URL("/rest/v1/user_memories", env.SUPABASE_URL);
       url.searchParams.set("select", "id,memory_key,content");
       url.searchParams.set("user_id", `eq.${userId}`);
       url.searchParams.set("is_active", "eq.true");
-      url.searchParams.set("order", "updated_at.desc,id.asc");
+      url.searchParams.set("order", "id.asc");
       url.searchParams.set("limit", String(pageSize));
-      const response = await fetch(url, { headers: pageHeaders(offset, offset + pageSize - 1) });
+      if (lastMemoryId) url.searchParams.set("id", `gt.${lastMemoryId}`);
+      const response = await fetch(url, { headers: ownerHeaders });
       if (!response.ok) return;
       const rows = await response.json() as Array<{ id?: unknown; memory_key?: unknown; content?: unknown }>;
       if (!Array.isArray(rows)) return;
@@ -87,19 +86,23 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
         memoriesComplete = true;
         break;
       }
+      const nextId = rows[rows.length - 1]?.id;
+      if (typeof nextId !== "string" || nextId === lastMemoryId) return;
+      lastMemoryId = nextId;
     }
     if (!memoriesComplete) return;
 
     const hashes = new Map<string, string>();
     let indexedComplete = false;
+    let lastIndexedId: string | null = null;
     for (let page = 0; page < maxPages; page++) {
-      const offset = page * pageSize;
       const url = new URL("/rest/v1/user_memory_embeddings", env.SUPABASE_URL);
       url.searchParams.set("select", "memory_id,content_hash");
       url.searchParams.set("user_id", `eq.${userId}`);
       url.searchParams.set("order", "memory_id.asc");
       url.searchParams.set("limit", String(pageSize));
-      const response = await fetch(url, { headers: pageHeaders(offset, offset + pageSize - 1) });
+      if (lastIndexedId) url.searchParams.set("memory_id", `gt.${lastIndexedId}`);
+      const response = await fetch(url, { headers: ownerHeaders });
       if (!response.ok) return;
       const rows = await response.json() as Array<{ memory_id?: unknown; content_hash?: unknown }>;
       if (!Array.isArray(rows)) return;
@@ -112,11 +115,14 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
         indexedComplete = true;
         break;
       }
+      const nextId = rows[rows.length - 1]?.memory_id;
+      if (typeof nextId !== "string" || nextId === lastIndexedId) return;
+      lastIndexedId = nextId;
     }
     if (!indexedComplete) return;
 
     // Archive is a soft-delete, so the FK cascade cannot remove its vector.
-    // Reconcile stale vectors only after both owner-scoped scans completed.
+    // Reconcile stale vectors only after both complete, owner-scoped scans.
     const staleIds = [...hashes.keys()].filter(memoryId => !activeMemoryIds.has(memoryId));
     for (let offset = 0; offset < staleIds.length; offset += 100) {
       const batch = staleIds.slice(offset, offset + 100);

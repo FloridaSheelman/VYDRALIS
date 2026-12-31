@@ -71,7 +71,7 @@ assert.match(schema, /delete_stale_user_memory_embeddings/);
 assert.match(migrationContents[15], /lock_user_memory_semantic_cleanup/);
 assert.match(migrationContents[15], /pg_advisory_xact_lock/);
 assert.match(migrationContents[15], /user_memories_semantic_cleanup_lock/);
-assert.match(migrationContents[15], /m\\.is_active is true/);
+assert.match(migrationContents[15], /m\.is_active is true/);
 assert.match(schema, /pg_catalog\.strpos/);
 assert.match(migrationContents[8], /pg_catalog\.strpos/);
 assert.match(migrationContents[5], /websearch_to_tsquery/);

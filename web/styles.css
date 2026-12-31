@@ -140,3 +140,7 @@ body:before{background-image:radial-gradient(ellipse at 50% 0%,rgba(82,104,210,.
 .workspace-composer .ws-mic.recording{background:#522d43;color:#fff;border-color:#b75b83;animation:voicePulse 1s infinite}
 @keyframes voicePulse{50%{box-shadow:0 0 0 5px rgba(183,91,131,.14)}}
 @media(max-width:760px){.auth-oauth{grid-template-columns:1fr}.workspace-composer{grid-template-columns:minmax(0,1fr) 36px 39px}}
+
+.workspace-composer .ws-speak{width:36px;height:36px;border:1px solid var(--line);background:#151b2c;color:#b8c5e8;font-size:14px}
+.workspace-composer .ws-speak.active{border-color:#9b8cff;background:#292448;color:#e5ddff}
+@media(max-width:760px){.workspace-composer{grid-template-columns:minmax(0,1fr) 34px 34px 39px}.workspace-composer .ws-mic,.workspace-composer .ws-speak{width:33px;height:33px}}

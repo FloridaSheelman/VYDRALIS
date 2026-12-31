@@ -64,7 +64,7 @@ assert.match(migrationContents[8], /pg_catalog\.strpos/);
 assert.match(migrationContents[5], /websearch_to_tsquery/);
 assert.ok(migrationContents.every(Boolean), "All production migrations must exist");
 const semanticRlsTest = await readFile(new URL("../supabase/tests/user_memory_embeddings_rls_test.sql", import.meta.url), "utf8");
-assert.match(semanticRlsTest, /select plan\\(13\\)/, "Semantic memory RLS suite must keep its assertion plan explicit");
+assert.ok(semanticRlsTest.includes("select plan(13);"), "Semantic memory RLS suite must keep its assertion plan explicit");
 assert.match(semanticRlsTest, /not has_table_privilege\('authenticated', 'public\.user_memory_embeddings', 'insert'\)/);
 assert.match(semanticRlsTest, /not has_table_privilege\('authenticated', 'public\.user_memory_embeddings', 'update'\)/);
 assert.match(semanticRlsTest, /not has_table_privilege\('authenticated', 'public\.user_memory_embeddings', 'delete'\)/);

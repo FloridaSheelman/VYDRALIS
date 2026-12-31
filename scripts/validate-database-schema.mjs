@@ -103,7 +103,7 @@ for (const [label, sql] of [["final migration", semanticSearch], ["bootstrap sch
   assert.match(functionSql, /e\.user_id = \(select auth\.uid\(\)\)/, label + " must scope embedding rows to the authenticated owner");
   assert.match(functionSql, /m\.user_id = \(select auth\.uid\(\)\)/, label + " must scope joined memory rows to the authenticated owner");
   assert.match(functionSql, /m\.is_active = true/, label + " must exclude archived memories");
-  assert.match(functionSql, /e\.model_id = 'baai\/bge-m3'/, label + " must filter vectors to the active embedding model");
+  assert.match(functionSql, /e\.model_id = 'nvidia\/Nemotron-3.5-Embed-1B-BF16'/, label + " must filter vectors to the active embedding model");
   assert.match(functionSql, /limit greatest\(1, least\(coalesce\(result_limit, 10\), 10\)\)/, label + " must cap semantic search results");
 }
 

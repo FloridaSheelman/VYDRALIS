@@ -151,6 +151,15 @@ def test_model_router_falls_back_to_private_chat_for_unconfigured_code_route(mon
 
 
 
+
+def test_model_router_rejects_unknown_backend(monkeypatch):
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("BRAIN_INFERENCE_BACKEND", "unknown-provider")
+    with pytest.raises(HTTPException) as error:
+        model_endpoint("chat")
+    assert error.value.status_code == 500
+
 def test_model_router_supports_private_nvidia_nim_backend(monkeypatch):
     monkeypatch.setenv("BRAIN_INFERENCE_BACKEND", "nvidia-nim")
     monkeypatch.delenv("NVIDIA_NIM_URL", raising=False)

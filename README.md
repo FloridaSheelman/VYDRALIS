@@ -51,6 +51,8 @@ Never commit service-role keys, database passwords, JWT secrets, or other server
 
 The private inference gateway contract, request validation, session verification, and conversation ownership checks are documented in [`docs/BRAIN_RUNTIME.md`](docs/BRAIN_RUNTIME.md). The repository now includes a local llama.cpp adapter and deployment guides, but model weights and a runtime host still need to be provisioned. Configure `BRAIN_RUNTIME_URL`, `BRAIN_RUNTIME_TOKEN` and `SUPABASE_SERVICE_ROLE_KEY` as Cloudflare Worker secrets only after the private runtime is deployed. Do not put these values in the browser or repository.
 
+The semantic-memory path now includes a private embedding endpoint, RLS-scoped pgvector search, and idempotent indexing of active user memories. Full-text retrieval remains the fallback until a private NVIDIA embedding NIM and GPU host are provisioned. See [`docs/NVIDIA_NEMO_RETRIEVER_INTEGRATION.md`](docs/NVIDIA_NEMO_RETRIEVER_INTEGRATION.md) for implementation status and remaining validation gates.
+
 ## NVIDIA integration
 
 A modular NVIDIA integration architecture is documented in [`docs/NVIDIA_INTEGRATION.md`](docs/NVIDIA_INTEGRATION.md). The private NIM adapter supports an optional NVIDIA inference backend; see [`docs/NVIDIA_NIM_DEPLOYMENT.md`](docs/NVIDIA_NIM_DEPLOYMENT.md) for prerequisites, configuration, startup and end-to-end verification. The private embedding client and staged semantic-memory plan are documented in [NVIDIA NeMo Retriever integration](docs/NVIDIA_NEMO_RETRIEVER_INTEGRATION.md). Speech, video intelligence, GPU acceleration and 3D/OpenUSD remain separate integration stages. No GPU host or NVIDIA service is claimed to be deployed by this documentation change.

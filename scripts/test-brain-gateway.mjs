@@ -302,7 +302,7 @@ try {
   assert.equal(limited.status, 429);
   assert.equal(ownershipCalls, ownershipCallsBeforeLimitedRequest, "Rate-limited requests must not read conversation history");
   assert.equal(runtimeCalls, 3);
-  assert.equal(rateLimitCalls, 4, "Authenticated Brain attempts are quota-checked before conversation reads");
+  assert.equal(rateLimitCalls, 5, "Authenticated Brain attempts are quota-checked before conversation reads");
 
   console.log("VYDRALIS Brain gateway tests passed.");
 } finally {

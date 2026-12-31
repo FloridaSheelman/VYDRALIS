@@ -49,10 +49,10 @@ services:
   # Optional self-hosted NVIDIA NIM inference. Requires an NVIDIA GPU, NGC access,
   # a model-specific NIM container image and its applicable license.
   nim:
-    image: ${NVIDIA_NIM_IMAGE:?Set NVIDIA_NIM_IMAGE to a model-specific NIM image}
+    image: ${NVIDIA_NIM_IMAGE:-nvcr.io/nim/meta/llama-3.1-8b-instruct:1.8.0}
     profiles: ["nvidia-nim"]
     environment:
-      NGC_API_KEY: ${NGC_API_KEY:?Set NGC_API_KEY}
+      NGC_API_KEY: ${NGC_API_KEY:-}
       NIM_MODEL_PROFILE: ${NIM_MODEL_PROFILE:-}
     shm_size: "16gb"
     expose:

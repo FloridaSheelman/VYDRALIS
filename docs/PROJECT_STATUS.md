@@ -68,3 +68,16 @@ Not complete:
 ## Completion rule
 
 Stages 2, 3 and 4 must remain yellow until their missing runtime, end-to-end and language-coverage checks pass. Do not mark them complete based only on source code or mocked tests.
+
+## NVIDIA integration baseline — 🟢 Architecture documented / 🟡 Runtime integration pending
+
+Completed:
+- Added `docs/NVIDIA_INTEGRATION.md` with capability mapping, privacy and tenant-isolation requirements, hardware/cost constraints, and staged integration sequence.
+- Linked the architecture from the repository README.
+
+Not complete:
+- No NVIDIA GPU host or NIM/Triton, Riva, DeepStream/VSS, Cosmos or Omniverse service has been provisioned or connected.
+- No NVIDIA Skills have been installed into an external coding-agent environment by this repository commit.
+- Runtime adapters, feature flags, end-to-end tests and production deployment remain future work.
+
+Do not mark NVIDIA runtime integration complete until a real service is connected and verified end-to-end.

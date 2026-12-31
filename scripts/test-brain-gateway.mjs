@@ -413,7 +413,7 @@ try {
   }));
   indexedEmbeddings = memoryIndexRows.map(row => ({
     memory_id: row.id,
-    content_hash: createHash("sha256").update(row.memory_key + "\\n" + row.content).digest("hex"),
+    content_hash: createHash("sha256").update(row.memory_key + "\n" + row.content).digest("hex"),
   }));
   const embeddingPagesBefore = embeddingIndexScanPages;
   const writesBeforeIndexScan = embeddingWrites;

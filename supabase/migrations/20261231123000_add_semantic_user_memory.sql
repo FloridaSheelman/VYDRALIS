@@ -66,7 +66,7 @@ as $$
     m.category,
     m.importance,
     m.updated_at,
-    (1 - (e.embedding <=> query_embedding))::real as score
+    (1 - (e.embedding OPERATOR(extensions.<=>) query_embedding))::real as score
   from public.user_memory_embeddings e
   join public.user_memories m
     on m.id = e.memory_id
@@ -76,7 +76,7 @@ as $$
     and m.is_active = true
     and e.model_id = 'nvidia/llama-nemotron-embed-1b-v2'
     and query_embedding is not null
-  order by e.embedding <=> query_embedding, m.importance desc, m.updated_at desc
+  order by e.embedding OPERATOR(extensions.<=>) query_embedding, m.importance desc, m.updated_at desc
   limit greatest(1, least(coalesce(result_limit, 10), 10));
 $$;
 

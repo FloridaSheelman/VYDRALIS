@@ -15,7 +15,8 @@ const migrations = [
   "20261231120002_add_semantic_user_memory.sql",
   "20261231120036_add_semantic_memory_fk_index.sql",
   "20261231120518_add_memory_embedding_content_hash.sql",
-  "20261231120840_switch_semantic_memory_to_bge_m3.sql"
+  "20261231120840_switch_semantic_memory_to_bge_m3.sql",
+  "20261231141000_add_atomic_semantic_memory_cleanup.sql"
 ];
 const migrationContents = await Promise.all(migrations.map(name =>
   readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")
@@ -59,6 +60,12 @@ assert.match(migrationContents[11], /content_hash/);
 assert.match(schema, /content_hash text not null/);
 assert.ok(migrationContents[12].includes("baai/bge-m3"));
 assert.ok(schema.includes("model_id = 'baai/bge-m3'"));
+assert.match(migrationContents[13], /delete_stale_user_memory_embeddings/);
+assert.match(migrationContents[13], /security invoker/);
+assert.match(migrationContents[13], /m\.is_active is true/);
+assert.match(migrationContents[13], /revoke all on function[\s\S]*?from public, anon, authenticated/);
+assert.match(migrationContents[13], /grant execute on function[\s\S]*?to service_role/);
+assert.match(schema, /delete_stale_user_memory_embeddings/);
 assert.match(schema, /pg_catalog\.strpos/);
 assert.match(migrationContents[8], /pg_catalog\.strpos/);
 assert.match(migrationContents[5], /websearch_to_tsquery/);
@@ -77,6 +84,14 @@ assert.match(migrationContents[2], /user_memory_suggestions_select_own/);
 assert.match(migrationContents[3], /approve_user_memory_suggestion/);
 assert.match(migrationContents[4], /brain_request_events/);
 
+
+const semanticCleanupTest = await readFile(new URL("../supabase/tests/user_memory_embedding_cleanup_test.sql", import.meta.url), "utf8");
+assert.ok(semanticCleanupTest.includes("select plan(6);"), "Atomic cleanup pgTAP suite must keep its assertion plan explicit");
+assert.match(semanticCleanupTest, /service_role can run atomic cleanup/);
+assert.match(semanticCleanupTest, /authenticated users cannot run atomic cleanup/);
+assert.match(semanticCleanupTest, /anonymous users cannot run atomic cleanup/);
+assert.match(semanticCleanupTest, /active memory vector survives cleanup/);
+assert.match(semanticCleanupTest, /archived memory vector is removed/);
 
 const semanticSearch = migrationContents[12];
 for (const [label, sql] of [["final migration", semanticSearch], ["bootstrap schema", schema]]) {

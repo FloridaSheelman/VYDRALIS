@@ -2,8 +2,14 @@ import assert from "node:assert/strict";
 
 const baseUrl = (process.env.BRAIN_RUNTIME_URL || "").replace(/\/$/, "");
 const token = process.env.BRAIN_RUNTIME_TOKEN || "";
-if (!baseUrl || !token) {
-  console.error("Set BRAIN_RUNTIME_URL and BRAIN_RUNTIME_TOKEN for the private Brain runtime.");
+const nvidiaApiKey = process.env.NVIDIA_API_KEY || "";
+const useHostedNim = !baseUrl && Boolean(nvidiaApiKey);
+if ((!baseUrl || !token) && !useHostedNim) {
+  console.error("Set BRAIN_RUNTIME_URL and BRAIN_RUNTIME_TOKEN for private NIM, or NVIDIA_API_KEY for the NVIDIA-hosted evaluation endpoint.");
+  process.exit(2);
+}
+if (baseUrl && !token) {
+  console.error("BRAIN_RUNTIME_TOKEN is required when BRAIN_RUNTIME_URL is set.");
   process.exit(2);
 }
 
@@ -56,23 +62,36 @@ const queries = [
 ];
 
 async function embed(texts, inputType) {
-  const response = await fetch(new URL("/v1/embeddings", baseUrl), {
+  const endpoint = useHostedNim
+    ? "https://integrate.api.nvidia.com/v1/embeddings"
+    : new URL("/v1/embeddings", baseUrl);
+  const body = useHostedNim
+    ? {
+        model: "nvidia/nemotron-3.5-embed-1b",
+        input: texts,
+        input_type: inputType,
+        dimensions: 1024,
+        encoding_format: "float",
+        truncate: "END",
+      }
+    : { texts, input_type: inputType };
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: {
-      authorization: `Bearer ${token}`,
+      authorization: `Bearer ${useHostedNim ? nvidiaApiKey : token}`,
       "content-type": "application/json",
       accept: "application/json",
     },
-    body: JSON.stringify({ texts, input_type: inputType }),
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(120_000),
   });
   if (!response.ok) {
     throw new Error(`Embedding request failed (${response.status}): ${(await response.text()).slice(0, 500)}`);
   }
-  const body = await response.json();
-  assert.ok(Array.isArray(body.data) && body.data.length === texts.length, "Unexpected embedding count");
+  const responseBody = await response.json();
+  assert.ok(Array.isArray(responseBody.data) && responseBody.data.length === texts.length, "Unexpected embedding count");
   const vectors = new Array(texts.length);
-  for (const row of body.data) {
+  for (const row of responseBody.data) {
     assert.ok(Number.isInteger(row.index) && row.index >= 0 && row.index < texts.length, "Invalid embedding index");
     assert.ok(Array.isArray(row.embedding) && row.embedding.length === 1024, "Expected 1024-dimensional vectors");
     assert.ok(row.embedding.every(value => typeof value === "number" && Number.isFinite(value)), "Non-finite vector value");
@@ -112,6 +131,7 @@ for (let index = 0; index < queries.length; index++) {
 }
 
 console.log("\nSemantic retrieval benchmark (6 passages, 18 multilingual queries)");
+console.log(useHostedNim ? "Inference: NVIDIA-hosted NIM evaluation endpoint (synthetic data only)" : "Inference: private self-hosted NIM runtime");
 for (const [language, metric] of metrics) {
   console.log(`${language}: Recall@1=${(metric.recallAt1 / metric.count).toFixed(3)} Recall@3=${(metric.recallAt3 / metric.count).toFixed(3)} MRR=${(metric.reciprocalRank / metric.count).toFixed(3)} n=${metric.count}`);
 }

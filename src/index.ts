@@ -108,9 +108,10 @@ async function syncUserMemoryEmbeddings(env: Env, userId: string, userToken: str
       const rows = await response.json() as Array<{ memory_id?: unknown; content_hash?: unknown }>;
       if (!Array.isArray(rows)) return;
       for (const row of rows) {
-        if (typeof row.memory_id === "string" && typeof row.content_hash === "string") {
-          hashes.set(row.memory_id, row.content_hash);
-        }
+        // A partial index scan must not authorize archive deletion.
+        if (typeof row.memory_id !== "string" || !row.memory_id ||
+            typeof row.content_hash !== "string" || !/^[a-f0-9]{64}$/i.test(row.content_hash)) return;
+        hashes.set(row.memory_id, row.content_hash);
       }
       if (rows.length < pageSize) {
         indexedComplete = true;

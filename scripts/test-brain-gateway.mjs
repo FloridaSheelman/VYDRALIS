@@ -18,6 +18,11 @@ let rateLimitAllowed = true;
 let rateLimitCalls = 0;
 let ownershipCalls = 0;
 let memorySearchRows = [];
+let semanticSearchRows = [];
+let expectedMemoryContext = [
+  { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
+  { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
+];
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
   if (url.pathname === "/auth/v1/user") {
@@ -75,6 +80,20 @@ globalThis.fetch = async (input, init = {}) => {
     assert.equal(search.result_limit, 10);
     return new Response(JSON.stringify(memorySearchRows), { status: 200 });
   }
+  if (url.pathname === "/v1/embeddings") {
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer private-runtime-secret");
+    const body = JSON.parse(init.body);
+    assert.deepEqual(body, { texts: ["hello"], input_type: "query" });
+    return new Response(JSON.stringify({ dimensions: 1024, data: [{ index: 0, embedding: Array(1024).fill(0.01) }] }), { status: 200 });
+  }
+  if (url.pathname === "/rest/v1/rpc/search_user_memories_semantic") {
+    assert.equal(init.method, "POST");
+    assert.equal(new Headers(init.headers).get("authorization"), `Bearer ${token}`);
+    const search = JSON.parse(init.body);
+    assert.equal(search.result_limit, 10);
+    assert.match(search.query_embedding, /^\[0\.01(?:,0\.01){1023}\]$/);
+    return new Response(JSON.stringify(semanticSearchRows), { status: 200 });
+  }
   if (url.pathname === "/rest/v1/user_memories") {
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     assert.ok(["10", "1000"].includes(url.searchParams.get("limit")));
@@ -123,10 +142,7 @@ globalThis.fetch = async (input, init = {}) => {
       { role: "assistant", content: "Earlier answer" },
       { role: "user", content: "hello" },
     ]);
-    assert.deepEqual(body.memories, [
-      { key: "language", category: "preference", content: "Reply in Russian", importance: 5 },
-      { key: "project", category: "project", content: "Building VYDRALIS", importance: 4 },
-    ]);
+    assert.deepEqual(body.memories, expectedMemoryContext);
     return new Response(JSON.stringify({ output: "A real runtime response", memory_suggestions: [{ memory_key: "work_style", content: "Prefers concise technical answers", category: "preference", importance: 4 }, { memory_key: "language", content: "Duplicate active memory", category: "fact", importance: 3 }, { memory_key: "already_pending", content: "Duplicate pending proposal", category: "fact", importance: 3 }] }), { status: 200 });
   }
   throw new Error(`Unexpected mocked request: ${url}`);

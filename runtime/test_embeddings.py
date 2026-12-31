@@ -82,6 +82,7 @@ def test_embed_texts_sends_bge_m3_request(monkeypatch):
         "model": "baai/bge-m3",
         "input": ["question"],
         "encoding_format": "float",
+        "truncate": "END",
     }
 
 

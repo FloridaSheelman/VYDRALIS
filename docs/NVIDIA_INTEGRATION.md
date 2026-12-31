@@ -98,3 +98,21 @@ This is an adapter and deployment profile, not proof that a NIM model is running
 - 3D: use OpenUSD/Omniverse for creator-side assets and simulation; publish optimized web-ready assets rather than making Omniverse a runtime dependency.
 - Retrieval: benchmark NeMo Retriever/RAG Blueprint against the existing RLS-scoped PostgreSQL retrieval before replacing it. Tenant authorization must remain in Supabase.
 - Production: provision a supported NVIDIA GPU host, deploy the model-specific container, configure secrets outside Git, run authenticated end-to-end generation and measure latency/cost.
+
+## NVIDIA Skills catalog mapping
+
+The live NVIDIA Skills catalog was checked. These catalog entries are the closest workflow playbooks for VYDRALIS:
+
+| VYDRALIS workstream | NVIDIA skill IDs | Intended use |
+|---|---|---|
+| RAG and retrieval | `rag-blueprint`, `nemo-retriever`, `rag-eval` | Deploy/evaluate NVIDIA retrieval stacks and compare against current Supabase RLS-scoped memory search. |
+| Private model serving | `nim-deploy`, `nim-smoke-check`, `nim-benchmark`, `dynamo-deploy-recipe` | Deploy, smoke-test, benchmark and scale private NIM inference. |
+| Model customization | `nemotron-customize` | Evaluate fine-tuning/customization only after a model, dataset and GPU budget are selected. |
+| Voice | `nemotron-speech`, `nemotron-asr-finetune` | ASR, TTS and speech translation; language coverage must be measured. |
+| Video understanding | `vss-build-vision-ai`, `vss-search-archive`, `vss-summarize-video`, `deepstream-generate-pipeline` | Search, caption, detect, summarize and analyze video streams/archives. |
+| 3D and simulation | `omniverse-usd-performance-tuning`, `omniverse-content-services`, `omniverse-realtime-viewer` | Optimize USD scenes, manage content and serve realtime 3D experiences. |
+| GPU data and kernels | `cuda-python`, `accelerated-computing-cudf`, `cuml` | Accelerate selected compute/data workloads on supported NVIDIA GPUs. |
+
+Catalog source: https://raw.githubusercontent.com/NVIDIA/skills/main/skills.sh.json
+
+These are external agent skill packages/playbooks. Listing them here does not install them into ChatGPT or the user's coding-agent environment. Installation into an external agent requires an explicit target agent and approval. VYDRALIS runtime code remains independently deployable without these skill packages.

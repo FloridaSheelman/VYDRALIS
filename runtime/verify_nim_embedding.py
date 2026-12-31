@@ -60,17 +60,33 @@ def verify_nim(base_url: str, expected_model: str, timeout: float = 10.0) -> tup
         ) as response:
             body = json.loads(response.read().decode("utf-8"))
             status_code = getattr(response, "status", 200)
-        for _ in range(10):
-            if status_code != 202:
-                break
-            request_id = str(UUID(str(body.get("requestId"))))
-            time.sleep(0.1)
-            status_request = Request(f"{base}/v1/status/{request_id}", headers={"accept": "application/json"})
-            with urlopen(status_request, timeout=timeout) as response:
-                body = json.loads(response.read().decode("utf-8"))
-                status_code = getattr(response, "status", 200)
         if status_code == 202:
-            return False, "Embedding inference is still pending after 10 status checks"
+            raw_request_id = body.get("requestId") if isinstance(body, dict) else None
+            try:
+                request_id = str(UUID(str(raw_request_id)))
+            except (ValueError, TypeError, AttributeError):
+                return False, "NIM returned HTTP 202 without a valid UUID requestId"
+            for _ in range(10):
+                time.sleep(0.1)
+                status_request = Request(
+                    f"{base}/v1/status/{request_id}",
+                    headers={"accept": "application/json"},
+                )
+                with urlopen(status_request, timeout=timeout) as response:
+                    body = json.loads(response.read().decode("utf-8"))
+                    status_code = getattr(response, "status", 200)
+                if not isinstance(body, dict):
+                    return False, "NIM status endpoint returned a non-object JSON response"
+                state = str(body.get("status", "")).lower()
+                if state in {"failed", "error", "cancelled", "canceled"}:
+                    detail = body.get("message") or body.get("detail") or state
+                    return False, f"NIM embedding request failed: {detail}"
+                if status_code != 202 and state not in {"pending", "queued", "running", "in_progress"}:
+                    break
+            else:
+                return False, "Embedding inference is still pending after 10 status checks"
+            if status_code == 202 or str(body.get("status", "")).lower() in {"pending", "queued", "running", "in_progress"}:
+                return False, "Embedding inference is still pending after 10 status checks"
         rows = body.get("data") if isinstance(body, dict) else None
         if not isinstance(rows, list) or len(rows) != 1:
             return False, "Embedding smoke test returned an unexpected item count"

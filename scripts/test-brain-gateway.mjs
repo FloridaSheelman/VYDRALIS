@@ -16,6 +16,7 @@ let memoryConsent = false;
 let savedSuggestions = 0;
 let rateLimitAllowed = true;
 let rateLimitCalls = 0;
+let ownershipCalls = 0;
 let memorySearchRows = [];
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
@@ -33,6 +34,7 @@ globalThis.fetch = async (input, init = {}) => {
       : new Response(JSON.stringify({ code: "P0001", message: "brain_rate_limit_exceeded" }), { status: 400 });
   }
   if (url.pathname === "/rest/v1/conversations") {
+    ownershipCalls++;
     assert.equal(url.searchParams.get("id"), `eq.${conversationId}`);
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
     return new Response(JSON.stringify(mode === "owned" ? [{ id: conversationId }] : []), { status: 200 });
@@ -222,12 +224,14 @@ try {
   assert.equal(persistedMessages, 2);
   assert.equal(savedSuggestions, 1);
 
+  const ownershipCallsBeforeLimitedRequest = ownershipCalls;
   rateLimitAllowed = false;
   const limited = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
     method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: JSON.stringify({ message: "hello", conversationId }),
   }), configuredEnv);
   assert.equal(limited.status, 429);
+  assert.equal(ownershipCalls, ownershipCallsBeforeLimitedRequest, "Rate-limited requests must not read conversation history");
   assert.equal(runtimeCalls, 2);
   assert.equal(rateLimitCalls, 3);
 

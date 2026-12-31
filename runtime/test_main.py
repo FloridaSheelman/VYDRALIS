@@ -1,3 +1,4 @@
+import json
 import os
 
 import pytest
@@ -80,6 +81,14 @@ def test_non_json_model_output_remains_plain_text():
         "output": "Just a normal answer.",
         "memory_suggestions": [],
     }
+
+
+def test_oversized_model_output_is_rejected():
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as error:
+        parse_generation(json.dumps({"output": "x" * 24001, "memory_suggestions": []}), False)
+    assert error.value.status_code == 502
 
 
 def test_runtime_rejects_requests_without_bearer_token(monkeypatch):

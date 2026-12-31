@@ -83,6 +83,15 @@ docker compose exec runtime python -c "import urllib.request; print(urllib.reque
 
 The BGE-M3 request contract is `model`, `input` and `encoding_format=float`; it does not accept the dynamic `dimensions` or `input_type` fields. The runtime rejects responses that are not exactly 1024-dimensional. Do not enable semantic retrieval until this private NIM responds successfully and the end-to-end user-isolation tests pass.
 
+### Verified BGE-M3 hardware and model selection
+
+The current NeMo Retriever Embedding NIM 2.5 image supports `baai/bge-m3`, but its default model is Nemotron 3.5 Embed. The Compose service therefore explicitly sets `NIM_ENGINE_MODEL_NAME=baai/bge-m3`; do not remove that setting or allow automatic model selection.
+
+NVIDIA's current support matrix lists these optimized BGE-M3 profiles: A10G with 24 GiB, L40S with 48 GiB, L20 with 48 GiB, H20 with 96 GiB, A100 SXM4 with 80 GiB, and H100 HBM3 with 80 GiB. The non-optimized fallback lists 33 GiB GPU memory and about 8.8 GB disk. The container host also requires an x86 CPU with at least 8 cores, a compatible NVIDIA driver, Docker, and NVIDIA Container Toolkit. These are NIM host requirements, not requirements for the Cloudflare Worker or Android client.
+
+Before renting or provisioning a GPU host, verify its exact GPU model, available VRAM, CPU architecture, disk capacity, and monthly cost. A GPU below the listed optimized profiles must not be assumed to run BGE-M3 successfully.
+
+
 ## Troubleshooting
 
 - `401/403` while pulling the image/model: verify NGC key validity and access rights.

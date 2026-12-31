@@ -58,7 +58,7 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=3.0)) as client:
             response = await client.post(
                 f"{endpoint}/v1/embeddings",
-                json={"model": model, "input": texts, "encoding_format": "float"},
+                json={"model": model, "input": texts, "encoding_format": "float", "truncate": "END"},
             )
             response.raise_for_status()
             body = response.json()

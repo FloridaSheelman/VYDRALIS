@@ -25,7 +25,7 @@ Official references:
 
 ## Remaining implementation gates
 
-1. Add a private, authenticated runtime embedding endpoint and verify that the deployed NIM accepts the selected 1024-dimension request format.
+1. The authenticated runtime embedding endpoint is implemented. Verify the deployed NIM accepts `input_type=query|passage` and `dimensions=1024` before enabling traffic.
 2. Add trusted backend embedding writes for memory create/update/approval, with content-hash idempotency and deletion cleanup.
 3. Generate query embeddings in the private runtime and connect the Worker to the semantic RPC using the user's access token so RLS remains active.
 4. Implement hybrid ranking and lexical fallback. Do not enable semantic retrieval until the embedding write and query paths both pass end-to-end tests.

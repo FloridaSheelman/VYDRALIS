@@ -163,12 +163,17 @@ def test_verify_nim_requires_ready_endpoint_and_expected_model():
         FakeResponse({"status": "ready"}),
         FakeResponse({"data": [{"id": "nvidia/Nemotron-3.5-Embed-1B-BF16"}]}),
         FakeResponse({"data": [{"index": 0, "embedding": [0.01] * 1024}]}),
+        FakeResponse({"data": [{"index": 0, "embedding": [0.02] * 1024}]}),
     ]
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses) as mocked:
         ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is True
-    assert "nvidia/Nemotron-3.5-Embed-1B-BF16" in message
-    assert mocked.call_count == 3
+    assert "text and image embeddings" in message
+    assert mocked.call_count == 4
+    image_request = json.loads(mocked.call_args_list[3].args[0].data)
+    assert image_request["input_type"] == "passage"
+    assert image_request["modality"] == "image"
+    assert image_request["input"][0].startswith("data:image/png;base64,")
 
 
 def test_verify_nim_rejects_wrong_served_model():
@@ -211,13 +216,14 @@ def test_verify_nim_polls_async_request_until_embedding_is_ready(monkeypatch):
         FakeResponse({"requestId": request_id}, status=202),
         FakeResponse({"status": "running"}),
         FakeResponse({"status": "completed", "data": [{"index": 0, "embedding": [0.02] * 1024}]}),
+        FakeResponse({"data": [{"index": 0, "embedding": [0.03] * 1024}]}),
     ]
     monkeypatch.setattr(verify_nim_embedding.time, "sleep", lambda *_: None)
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses) as mocked:
         ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "nvidia/Nemotron-3.5-Embed-1B-BF16")
     assert ok is True
-    assert "valid 1024-dimensional embedding" in message
-    assert mocked.call_count == 5
+    assert "text and image embeddings" in message
+    assert mocked.call_count == 6
 
 
 def test_verify_nim_rejects_async_request_without_valid_request_id():

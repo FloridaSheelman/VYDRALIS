@@ -76,7 +76,7 @@ assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain re
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "nl"), /aanvraaglimiet van Brain/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "ar"), /حد طلبات Brain/);
 assert.match(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.translateError("Brain request limit reached. Try again in one minute.", "he"), /מגבלת הבקשות של Brain/);
-for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl"]) {
+for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl", "ar", "he"]) {
   const missingKeys = Object.keys(i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages.en)
     .filter(key => typeof i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key] !== "string"
       || !i18nSandbox.window.VYDRALIS_WORKSPACE_I18N.messages[locale][key].trim());
@@ -92,7 +92,7 @@ const landingStart = app.indexOf("const dict = ");
 const landingEnd = app.indexOf(";\n  let mode", landingStart);
 assert.ok(landingStart >= 0 && landingEnd > landingStart, "Landing locale dictionary must be present");
 const landingDict = vm.runInNewContext("(" + app.slice(landingStart + "const dict = ".length, landingEnd) + ")");
-for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl"]) {
+for (const locale of ["ru", "tg", "es", "fr", "de", "pt", "zh", "tr", "id", "ja", "ko", "hi", "it", "nl", "ar", "he"]) {
   const missingLandingKeys = Object.keys(landingDict.en).filter(key => !landingDict[locale]?.[key]);
   assert.deepEqual(missingLandingKeys, [], `Landing locale ${locale} must not have missing translation keys`);
 }

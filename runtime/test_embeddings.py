@@ -69,7 +69,7 @@ def test_embed_texts_sends_query_mode_and_dimensions(monkeypatch):
             return FakeResponse()
 
     monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_URL", "http://nim-embedding:8000")
-    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "nvidia/llama-nemotron-embed-1b-v2")
+    monkeypatch.setenv("NVIDIA_NIM_EMBEDDING_MODEL", "baai/bge-m3")
     monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
     monkeypatch.setattr(embeddings.httpx, "AsyncClient", FakeAsyncClient)
 
@@ -77,8 +77,7 @@ def test_embed_texts_sends_query_mode_and_dimensions(monkeypatch):
     assert len(vectors[0]) == 1024
     assert captured["url"] == "http://nim-embedding:8000/v1/embeddings"
     assert captured["body"] == {
-        "model": "nvidia/llama-nemotron-embed-1b-v2",
+        "model": "baai/bge-m3",
         "input": ["question"],
-        "input_type": "query",
-        "dimensions": 1024,
+        "encoding_format": "float",
     }

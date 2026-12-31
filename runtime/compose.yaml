@@ -29,7 +29,10 @@ services:
       LLAMA_CODE_URL: ${LLAMA_CODE_URL:-}
       LLAMA_TRANSLATE_URL: ${LLAMA_TRANSLATE_URL:-}
       LLAMA_PLAN_URL: ${LLAMA_PLAN_URL:-}
-      PRIVATE_MODEL_HOSTS: ${PRIVATE_MODEL_HOSTS:-llama,llama-chat,llama-code,llama-translate,llama-plan,localhost,127.0.0.1}
+      PRIVATE_MODEL_HOSTS: ${PRIVATE_MODEL_HOSTS:-llama,llama-chat,llama-code,llama-translate,llama-plan,nim,localhost,127.0.0.1}
+      BRAIN_INFERENCE_BACKEND: ${BRAIN_INFERENCE_BACKEND:-llama}
+      NVIDIA_NIM_URL: ${NVIDIA_NIM_URL:-http://nim:8000}
+      NVIDIA_NIM_MODEL: ${NVIDIA_NIM_MODEL:-nvidia-nim}
       LLAMA_MODEL_NAME_CHAT: ${LLAMA_MODEL_NAME_CHAT:-vydralis-chat-local}
       LLAMA_MODEL_NAME_CODE: ${LLAMA_MODEL_NAME_CODE:-vydralis-code-local}
       LLAMA_MODEL_NAME_TRANSLATE: ${LLAMA_MODEL_NAME_TRANSLATE:-vydralis-translate-local}
@@ -38,6 +41,29 @@ services:
       - "127.0.0.1:8000:8000"
     depends_on:
       - llama
+    restart: unless-stopped
+    networks:
+      - brain-private
+
+
+  # Optional self-hosted NVIDIA NIM inference. Requires an NVIDIA GPU, NGC access,
+  # a model-specific NIM container image and its applicable license.
+  nim:
+    image: ${NVIDIA_NIM_IMAGE:?Set NVIDIA_NIM_IMAGE to a model-specific NIM image}
+    profiles: ["nvidia-nim"]
+    environment:
+      NGC_API_KEY: ${NGC_API_KEY:?Set NGC_API_KEY}
+      NIM_MODEL_PROFILE: ${NIM_MODEL_PROFILE:-}
+    shm_size: "16gb"
+    expose:
+      - "8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
     restart: unless-stopped
     networks:
       - brain-private

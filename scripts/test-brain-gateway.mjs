@@ -77,15 +77,18 @@ globalThis.fetch = async (input, init = {}) => {
   }
   if (url.pathname === "/rest/v1/user_memories") {
     assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
-    const activeFilter = url.searchParams.get("is_active");
-    assert.equal(activeFilter, "eq.true", "Archived memories must never enter Brain context");
     assert.ok(["10", "1000"].includes(url.searchParams.get("limit")));
     const memoryRows = [
       { memory_key: "language", category: "preference", content: "Reply in Russian", importance: 5, is_active: true },
       { memory_key: "project", category: "project", content: "Building VYDRALIS", importance: 4, is_active: true },
       { memory_key: "archived_key", category: "fact", content: "Archived memory", importance: 3, is_active: false },
     ];
-    return new Response(JSON.stringify(activeFilter ? memoryRows.filter(row => row.is_active) : memoryRows), { status: 200 });
+    if (url.searchParams.get("select") === "memory_key") {
+      assert.equal(url.searchParams.get("is_active"), null, "Duplicate detection must include archived keys");
+      return new Response(JSON.stringify(memoryRows.map(({ memory_key }) => ({ memory_key }))), { status: 200 });
+    }
+    assert.equal(url.searchParams.get("is_active"), "eq.true", "Archived memories must never enter Brain context");
+    return new Response(JSON.stringify(memoryRows.filter(row => row.is_active)), { status: 200 });
   }
   if (url.pathname === "/rest/v1/messages" && init.method === "POST") {
     assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");

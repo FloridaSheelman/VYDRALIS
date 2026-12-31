@@ -26,6 +26,7 @@ let embeddingWrites = 0;
 let embeddingIndexScanPages = 0;
 let archivedEmbeddingDeletes = 0;
 let archivedDeleteBatchSizes = [];
+const activeDuringCleanupIds = new Set();
 let embeddingServiceAvailable = true;
 let semanticSearchCalls = 0;
 let expectedMemoryContext = [
@@ -104,18 +105,20 @@ globalThis.fetch = async (input, init = {}) => {
       data: body.texts.map((text, index) => ({ index, embedding: Array(1024).fill(0.01) })),
     }), { status: 200 });
   }
+  if (url.pathname === "/rest/v1/rpc/delete_stale_user_memory_embeddings") {
+    assert.equal(init.method, "POST");
+    assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
+    const body = JSON.parse(init.body);
+    assert.equal(body.p_user_id, userId);
+    assert.ok(Array.isArray(body.p_memory_ids) && body.p_memory_ids.length <= 100);
+    const candidates = body.p_memory_ids;
+    const actuallyDeleted = candidates.filter(id => !activeDuringCleanupIds.has(id));
+    archivedDeleteBatchSizes.push(candidates.length);
+    archivedEmbeddingDeletes += actuallyDeleted.length;
+    indexedEmbeddings = indexedEmbeddings.filter(row => !actuallyDeleted.includes(row.memory_id));
+    return new Response(JSON.stringify(actuallyDeleted.length), { status: 200 });
+  }
   if (url.pathname === "/rest/v1/user_memory_embeddings") {
-    if (init.method === "DELETE") {
-      assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
-      assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
-      const filter = url.searchParams.get("memory_id");
-      assert.ok(filter?.startsWith("in.("));
-      const deletedIds = filter.slice(4, -1).split(",");
-      archivedEmbeddingDeletes += deletedIds.length;
-      archivedDeleteBatchSizes.push(deletedIds.length);
-      indexedEmbeddings = indexedEmbeddings.filter(row => !deletedIds.includes(row.memory_id));
-      return new Response(null, { status: 204 });
-    }
     if (init.method === "POST") {
       assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
       const rows = JSON.parse(init.body);
@@ -487,7 +490,22 @@ try {
   assert.equal(archivedEmbeddingDeletes, deletesBeforeMalformedIndex, "Malformed embedding metadata must not authorize cleanup");
   assert.equal(indexedEmbeddings.length, 1);
 
-  // Large archive cleanup must be chunked into bounded DELETE requests.
+  // A memory re-activated after candidate discovery must survive atomic cleanup.
+  memoryIndexRows = [];
+  const reactivatedId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  indexedEmbeddings = [{ memory_id: reactivatedId, content_hash: "f".repeat(64) }];
+  activeDuringCleanupIds.add(reactivatedId);
+  const deletesBeforeReactivationRace = archivedEmbeddingDeletes;
+  const reactivationRace = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(reactivationRace.status, 200);
+  assert.equal(archivedEmbeddingDeletes, deletesBeforeReactivationRace, "Atomic cleanup must preserve a memory re-activated after the scan");
+  assert.equal(indexedEmbeddings.length, 1, "Re-activated memory vector must remain indexed");
+  activeDuringCleanupIds.delete(reactivatedId);
+
+  // Large archive cleanup must be chunked into bounded RPC requests.
   memoryIndexRows = [];
   const staleBatchRows = Array.from({ length: 205 }, (_, index) => ({
     memory_id: "ffffffff-ffff-4fff-8fff-" + String(index + 1).padStart(12, "0"),

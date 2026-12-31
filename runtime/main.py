@@ -3,6 +3,7 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 from typing import Literal
 
 import httpx
@@ -86,7 +87,17 @@ def require_runtime_token(authorization: str | None) -> None:
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 
+def safe_preferred_language(value: str | None) -> str | None:
+    if not value:
+        return None
+    candidate = value.strip()
+    if len(candidate) > 35 or not re.fullmatch(r"[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", candidate):
+        return None
+    return candidate
+
+
 def build_messages(payload: GenerateRequest) -> list[dict[str, str]]:
+    preferred_language = safe_preferred_language(payload.preferred_language)
     memory_context = [
         {
             "key": item.key,
@@ -123,7 +134,7 @@ def build_messages(payload: GenerateRequest) -> list[dict[str, str]]:
         "plan": "Break the request into a concise ordered plan with dependencies, validation steps and risks. Do not claim to execute actions.",
     }[payload.task]
     system_prompt += "\nTask mode: " + task_instruction
-    system_prompt += "\nPreferred response locale: " + (payload.preferred_language or "infer from the latest user message")
+    system_prompt += "\nPreferred response locale: " + (preferred_language or "infer from the latest user message")
     messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
     context = [item.model_dump() for item in payload.messages]
     if context and context[-1]["role"] == "user" and context[-1]["content"] == payload.input:

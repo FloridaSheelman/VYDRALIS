@@ -401,6 +401,53 @@ try {
   assert.equal(embeddingWrites, writesBeforePagination + 1, "The 201st memory must be embedded after the first 200 are already indexed");
   assert.equal(indexedEmbeddings[0].memory_id, memoryIndexRows[200].id, "Pagination must advance beyond the first page");
 
+  // Content edits must invalidate the stored hash and trigger a fresh embedding.
+  const editedMemory = {
+    id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    memory_key: "editable_fact",
+    content: "Original content",
+  };
+  memoryIndexRows = [editedMemory];
+  indexedEmbeddings = [{
+    memory_id: editedMemory.id,
+    content_hash: createHash("sha256").update(editedMemory.memory_key + "\n" + editedMemory.content).digest("hex"),
+  }];
+  const originalHash = indexedEmbeddings[0].content_hash;
+  editedMemory.content = "Updated content";
+  const writesBeforeEdit = embeddingWrites;
+  const editedMemoryResponse = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(editedMemoryResponse.status, 200);
+  assert.equal(embeddingWrites, writesBeforeEdit + 1, "Changed memory content must be re-embedded");
+  assert.notEqual(indexedEmbeddings[0].content_hash, originalHash);
+
+  // Empty-content active memories remain active for reconciliation, but are not embedded.
+  const emptyContentId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  memoryIndexRows = [{ id: emptyContentId, memory_key: "empty_fact", content: "   " }];
+  indexedEmbeddings = [{ memory_id: emptyContentId, content_hash: "c".repeat(64) }];
+  const deletesBeforeEmptyContent = archivedEmbeddingDeletes;
+  const emptyContentResponse = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(emptyContentResponse.status, 200);
+  assert.equal(archivedEmbeddingDeletes, deletesBeforeEmptyContent, "Active empty-content memories must not be treated as archived");
+  assert.equal(indexedEmbeddings.length, 1);
+
+  // A malformed active-memory row makes the scan incomplete; cleanup must fail closed.
+  memoryIndexRows = [{ memory_key: "malformed", content: "Cannot establish identity" }];
+  indexedEmbeddings = [{ memory_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", content_hash: "d".repeat(64) }];
+  const deletesBeforeMalformed = archivedEmbeddingDeletes;
+  const malformedScanResponse = await worker.fetch(new Request("https://vydralis.test/api/brain/chat", {
+    method: "POST", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+    body: JSON.stringify({ message: "hello", conversationId }),
+  }), configuredEnv);
+  assert.equal(malformedScanResponse.status, 200);
+  assert.equal(archivedEmbeddingDeletes, deletesBeforeMalformed, "Malformed scans must not trigger destructive archive cleanup");
+  assert.equal(indexedEmbeddings.length, 1);
+
   console.log("VYDRALIS Brain gateway tests passed.");
 } finally {
   globalThis.fetch = originalFetch;

@@ -13,7 +13,7 @@ const migrations = [
   "20261231022000_add_case_insensitive_memory_key_indexes.sql",
   "20261231023000_multilingual_memory_search_fallback.sql",
   "20261231120002_add_semantic_user_memory.sql",
-  "20261231120003_add_semantic_memory_fk_index.sql"
+  "20261231120036_add_semantic_memory_fk_index.sql"
 ];
 const migrationContents = await Promise.all(migrations.map(name =>
   readFile(new URL("../supabase/migrations/" + name, import.meta.url), "utf8")
@@ -50,6 +50,8 @@ assert.match(migrationContents[9], /OPERATOR\(extensions\.<=>\)/);
 assert.match(migrationContents[9], /vector\(1024\)/);
 assert.match(schema, /user_memory_embeddings_memory_owner_idx/);
 assert.match(migrationContents[10], /user_memory_embeddings_memory_owner_idx/);
+assert.match(migrationContents[11], /content_hash/);
+assert.match(schema, /content_hash text not null/);
 assert.match(schema, /pg_catalog\.strpos/);
 assert.match(migrationContents[8], /pg_catalog\.strpos/);
 assert.match(migrationContents[5], /websearch_to_tsquery/);

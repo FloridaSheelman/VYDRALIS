@@ -10,7 +10,7 @@ import httpx
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 
-from model_router import model_endpoint, model_name
+from model_router import inference_backend, model_endpoint, model_name
 
 RESPONSE_FORMAT = {
     "type": "json_schema",
@@ -189,9 +189,10 @@ def parse_generation(raw: str, suggestions_enabled: bool) -> dict:
 async def health(authorization: str | None = Header(default=None)) -> dict:
     require_runtime_token(authorization)
     base_url = model_endpoint("chat")
+    health_path = "/v1/health/ready" if inference_backend() == "nvidia-nim" else "/health"
     try:
         async with httpx.AsyncClient(timeout=3.0) as client:
-            response = await client.get(f"{base_url}/health")
+            response = await client.get(f"{base_url}{health_path}")
             response.raise_for_status()
     except (httpx.HTTPError, httpx.TimeoutException):
         raise HTTPException(status_code=503, detail="Local model server is not healthy")

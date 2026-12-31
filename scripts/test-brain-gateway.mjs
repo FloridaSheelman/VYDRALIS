@@ -105,7 +105,7 @@ globalThis.fetch = async (input, init = {}) => {
   if (url.pathname === "/rest/v1/user_memory_embeddings") {
     if (init.method === "DELETE") {
       assert.equal(new Headers(init.headers).get("authorization"), "Bearer server-side-service-role-secret");
-      assert.equal(url.searchParams.get("user_id"), \`eq.\${userId}\`);
+      assert.equal(url.searchParams.get("user_id"), `eq.${userId}`);
       const filter = url.searchParams.get("memory_id");
       assert.ok(filter?.startsWith("in.("));
       const deletedIds = filter.slice(4, -1).split(",");

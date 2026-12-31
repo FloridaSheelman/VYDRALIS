@@ -162,6 +162,32 @@ def test_nvidia_nim_health_uses_model_readiness_endpoint(monkeypatch):
     assert captured["url"] == "http://nim:8000/v1/health/ready"
 
 
+def test_embedding_route_passes_query_or_passage_mode(monkeypatch):
+    captured = {}
+
+    async def fake_embed_texts(texts, input_type):
+        captured["texts"] = texts
+        captured["input_type"] = input_type
+        return [[0.1] * 1024]
+
+    secret = "f" * 64
+    monkeypatch.setenv("BRAIN_RUNTIME_TOKEN", secret)
+    monkeypatch.setattr(brain_runtime, "embed_texts", fake_embed_texts)
+    client = TestClient(app)
+    headers = {"Authorization": "Bearer " + secret}
+
+    response = client.post("/v1/embeddings", headers=headers, json={
+        "texts": ["cross-lingual retrieval query"], "input_type": "query"
+    })
+    assert response.status_code == 200
+    assert captured == {"texts": ["cross-lingual retrieval query"], "input_type": "query"}
+    assert response.json()["dimensions"] == 1024
+
+    response = client.post("/v1/embeddings", headers=headers, json={"texts": ["stored memory passage"]})
+    assert response.status_code == 200
+    assert captured == {"texts": ["stored memory passage"], "input_type": "passage"}
+
+
 def test_runtime_does_not_expose_api_docs():
     client = TestClient(app)
     assert client.get("/docs").status_code == 404

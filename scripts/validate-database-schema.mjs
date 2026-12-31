@@ -59,7 +59,7 @@ assert.match(schema, /user_memory_embeddings_memory_owner_idx/);
 assert.match(migrationContents[10], /user_memory_embeddings_memory_owner_idx/);
 assert.match(migrationContents[11], /content_hash/);
 assert.match(schema, /content_hash text not null/);
-assert.ok(migrationContents[12].includes("nvidia/Nemotron-3.5-Embed-1B-BF16"));
+assert.ok(migrationContents[14].includes("nvidia/Nemotron-3.5-Embed-1B-BF16"));
 assert.ok(schema.includes("model_id = 'nvidia/Nemotron-3.5-Embed-1B-BF16'"));
 assert.match(migrationContents[13], /delete_stale_user_memory_embeddings/);
 assert.match(migrationContents[13], /security invoker/);

@@ -3,7 +3,7 @@
 -- All fixtures are rolled back; no production data is retained.
 
 begin;
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -94,6 +94,11 @@ select is(
   (select count(*)::integer from public.user_memory_embeddings),
   0,
   'user B cannot read user A embeddings'
+);
+select is(
+  (select count(*)::integer from public.user_memories),
+  0,
+  'user B cannot read user A source memories'
 );
 select is(
   (select count(*)::integer

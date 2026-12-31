@@ -142,8 +142,9 @@ import verify_nim_embedding
 
 
 class FakeResponse:
-    def __init__(self, body):
+    def __init__(self, body, status=200):
         self.body = json.dumps(body).encode()
+        self.status = status
 
     def __enter__(self):
         return self
@@ -159,12 +160,13 @@ def test_verify_nim_requires_ready_endpoint_and_expected_model():
     responses = [
         FakeResponse({"status": "ready"}),
         FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"data": [{"index": 0, "embedding": [0.01] * 1024}]}),
     ]
     with patch.object(verify_nim_embedding, "urlopen", side_effect=responses) as mocked:
         ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
     assert ok is True
     assert "baai/bge-m3" in message
-    assert mocked.call_count == 2
+    assert mocked.call_count == 3
 
 
 def test_verify_nim_rejects_wrong_served_model():
@@ -183,3 +185,16 @@ def test_verify_nim_rejects_non_ready_health():
         ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
     assert ok is False
     assert "not ready" in message
+
+
+
+def test_verify_nim_rejects_wrong_embedding_dimensions():
+    responses = [
+        FakeResponse({"status": "ready"}),
+        FakeResponse({"data": [{"id": "baai/bge-m3"}]}),
+        FakeResponse({"data": [{"index": 0, "embedding": [0.01] * 768}]}),
+    ]
+    with patch.object(verify_nim_embedding, "urlopen", side_effect=responses):
+        ok, message = verify_nim_embedding.verify_nim("http://nim-embedding:8000", "baai/bge-m3")
+    assert ok is False
+    assert "1024-dimensional" in message

@@ -70,13 +70,13 @@ services:
     networks:
       - brain-private
 
-  # Current private multilingual embedding NIM (BGE-M3, 1024 dimensions).
+  # Current private Nemotron 3.5 Embed 1B NIM (1024-dimensional output requested).
   # Start with: docker compose --profile nvidia-embedding up -d nim-embedding
   nim-embedding:
     image: ${NVIDIA_NIM_EMBEDDING_IMAGE:-nvcr.io/nim/nvidia/nemotron-embed:2.5}
     profiles: ["nvidia-embedding"]
     environment:
-      NGC_API_KEY: ${NGC_API_KEY:?Set NGC_API_KEY for NVIDIA NIM}
+      NGC_API_KEY: ${NGC_API_KEY:-}
       NIM_ENGINE_MODEL_NAME: ${NVIDIA_NIM_EMBEDDING_MODEL:-nvidia/Nemotron-3.5-Embed-1B-BF16}
     shm_size: "16gb"
     volumes:

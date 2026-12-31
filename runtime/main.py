@@ -156,9 +156,14 @@ def parse_generation(raw: str, suggestions_enabled: bool) -> dict:
         decoded = json.loads(raw)
     except (TypeError, json.JSONDecodeError):
         return {"output": raw.strip(), "memory_suggestions": []}
-    if not isinstance(decoded, dict) or not isinstance(decoded.get("output"), str):
+    # Preserve plain-text compatibility, but never leak a malformed JSON object
+    # to the user as if it were a valid assistant answer.
+    if isinstance(decoded, dict):
+        if not isinstance(decoded.get("output"), str):
+            raise HTTPException(status_code=502, detail="Local model returned an invalid structured response")
+        output = decoded["output"].strip()
+    else:
         return {"output": raw.strip(), "memory_suggestions": []}
-    output = decoded["output"].strip()
     if not output:
         raise HTTPException(status_code=502, detail="Local model returned an empty response")
     if len(output) > 24000:

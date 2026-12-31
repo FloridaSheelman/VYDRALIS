@@ -73,7 +73,7 @@ def test_embed_texts_sends_query_mode_and_dimensions(monkeypatch):
     monkeypatch.delenv("PRIVATE_MODEL_HOSTS", raising=False)
     monkeypatch.setattr(embeddings.httpx, "AsyncClient", FakeAsyncClient)
 
-    vectors = asyncio.run(embeddings.embed_texts(["question"], input_type="query"))
+    vectors = asyncio.run(embeddings.embed_texts(["question"]))
     assert len(vectors[0]) == 1024
     assert captured["url"] == "http://nim-embedding:8000/v1/embeddings"
     assert captured["body"] == {
